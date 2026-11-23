@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@/landing/landing.css";
 import { mdAlt } from "@/lib/ai-pages";
+import { shareTags } from "@/lib/seo";
 import { SiteHeader } from "@/landing/sections/site-header";
 import { SiteFooter } from "@/landing/sections/site-footer";
 import { gutter } from "@/landing/components/layout";
@@ -11,10 +12,14 @@ import { pricingFaqs, trialDays } from "@/landing/pricing";
 const title = "PostRally pricing";
 const description = `Free plan, then Starter, Pro and Agency, monthly or yearly with two months free. Every paid plan starts with a ${trialDays}-day free trial. Cancel anytime.`;
 
+const pageTitle = `${title}: plans for creators, teams and agencies`;
+const pageDescription = description;
+
 export const metadata: Metadata = {
-  title: `${title}: plans for creators, teams and agencies`,
-  description,
+  title: pageTitle,
+  description: pageDescription,
   alternates: { canonical: "/pricing", types: mdAlt("/pricing") },
+  ...shareTags(pageTitle, pageDescription, "/pricing"),
 };
 
 export default function Page() {

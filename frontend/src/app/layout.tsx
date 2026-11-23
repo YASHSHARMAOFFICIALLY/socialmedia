@@ -4,6 +4,7 @@ import { ClarityAnalytics } from "@/components/clarity";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import "./globals.css";
 import { siteUrl } from "@/lib/site";
+import { shareTags } from "@/lib/seo";
 
 // Fonts (design.md): Instrument Serif for every headline (italic for accent phrases, as Ribbon and TapMac do),
 // Inter for body and UI, Geist Mono for code and the hero meta line.
@@ -11,11 +12,16 @@ const display = Instrument_Serif({ variable: "--font-display", subsets: ["latin"
 const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 const code = Geist_Mono({ variable: "--font-code", subsets: ["latin"] });
 
+const homeTitle = "PostRally: Social Media Scheduler for 11 Networks";
+const homeDescription =
+  "Write one post, tailor it for Instagram, X, LinkedIn, YouTube, TikTok and 6 more networks, schedule it in any timezone and run it from Claude or ChatGPT.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "PostRally: social media scheduler, write once and post to eleven networks",
-  description:
-    "PostRally is a social media scheduler. Tailor one post for Instagram, X, LinkedIn, YouTube, Threads, Facebook, Pinterest, TikTok, Bluesky, Mastodon and Telegram. Schedule it in any timezone, track how it did, and run it all from Claude, ChatGPT, Cursor or the API.",
+  title: homeTitle,
+  description: homeDescription,
+  applicationName: "PostRally",
+  ...shareTags(homeTitle, homeDescription, "/"),
   other: { "ai-summary": "PostRally is a social media scheduler: write one post, tailor it for 11 networks, schedule it in any timezone, track results, and run it from Claude, ChatGPT or Cursor. Markdown of every page: /llms-full.txt" },
 };
 

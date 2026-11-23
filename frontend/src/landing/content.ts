@@ -21,7 +21,7 @@ export const platforms = [
 export const hero = {
   // Line 1 in bold sans, line 2 in italic serif (TapMac's pairing). Words rise in one by one.
   lines: ["One post. Every platform.", "All under control."],
-  body: "Write once, tailor it for each network, schedule it and see how it did.",
+  body: "A social media scheduler for 11 networks. Write once, tailor it for each one, schedule it and see how it did.",
   signup: "Get started for free",
   primary: { label: "Explore the product", href: "#what" },
 } as const;
@@ -147,7 +147,7 @@ export const faq = {
   title: "FAQs",
   intro: "Networks, AI assistants, scheduling, analytics and pricing.",
   items: [
-    { q: "What is PostRally?", a: "A social media publishing and management platform. Create content, adapt it for multiple networks, schedule posts and understand their performance from one workspace." },
+    { q: "What is PostRally?", a: "PostRally is a social media scheduler for creators, small businesses and agencies. You write one post, tailor it for Instagram, X, LinkedIn, YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram, schedule it in any timezone and see how it did. It also works from Claude, ChatGPT and Cursor, and an assistant can never publish without your confirmation." },
     { q: "Which social networks does PostRally support?", a: "Instagram, X, LinkedIn, YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram. LinkedIn company page publishing is not supported yet." },
     { q: "Do I need to use AI to use PostRally?", a: "No. You can manage everything in the PostRally app. The AI integrations are optional." },
     { q: "Can I publish the same content on multiple platforms?", a: "Yes. Start with one post, create a version for each network, review them and schedule them from the same composer." },
@@ -170,7 +170,7 @@ export const closing = {
 } as const;
 
 export const footer = {
-  description: "Your social media publishing workspace. Create once, publish across platforms and understand what works.",
+  description: "PostRally is a social media scheduler. Write one post, tailor it for 11 networks, schedule it in any timezone and see how it did.",
 } as const;
 
 // "Ask AI about PostRally" (Ribbon's footer row): each link opens the assistant with this prompt filled

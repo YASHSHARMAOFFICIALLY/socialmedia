@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { mdAlt } from "@/lib/ai-pages";
+import { shareTags } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { channels } from "@/landing/seo-pages";
 import { SeoPageView } from "@/landing/seo-page";
@@ -13,7 +14,14 @@ export async function generateMetadata({ params }: PageProps<"/channels/[slug]">
   const { slug } = await params;
   const page = channels.find((p) => p.slug === slug);
   if (!page) return {};
-  return { title: `${page.title} | PostRally`, description: page.description, alternates: { canonical: `/channels/${page.slug}`, types: mdAlt(`/channels/${page.slug}`) } };
+  const title = `${page.title} | PostRally`;
+  const path = `/channels/${page.slug}`;
+  return {
+    title,
+    description: page.description,
+    alternates: { canonical: path, types: mdAlt(path) },
+    ...shareTags(title, page.description, path),
+  };
 }
 
 export default async function Page({ params }: PageProps<"/channels/[slug]">) {

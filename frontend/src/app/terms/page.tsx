@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { mdAlt } from "@/lib/ai-pages";
+import { shareTags } from "@/lib/seo";
 import Link from "next/link";
 import { productName as name } from "@/landing/content";
 import { LegalPage } from "@/landing/legal-page";
 
+const pageTitle = `Terms of Service | ${name}`;
+const pageDescription = `The rules for using ${name}, the social media scheduler.`;
+
 export const metadata: Metadata = {
-  title: `Terms of Service | ${name}`,
-  description: `The rules for using ${name}, the social media scheduler.`,
+  title: pageTitle,
+  description: pageDescription,
   alternates: { canonical: "/terms", types: mdAlt("/terms") },
+  ...shareTags(pageTitle, pageDescription, "/terms"),
 };
 
 export default function Page() {

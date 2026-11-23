@@ -3,6 +3,8 @@
 // Facts only from backend/docs/PROGRESS.md and the integration rule files. Compare and guide pages
 // come later; they are not linked until they exist.
 
+import { plans, trialDays } from "./pricing";
+
 export type SeoPage = {
   slug: string;
   name: string;
@@ -196,24 +198,29 @@ export type ComparePage = {
 
 const postrallyNetworks = "Instagram, X, LinkedIn (personal), YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon, Telegram";
 const postrallyAi = "Yes: remote MCP server for Claude, ChatGPT and Cursor, plus a CLI and REST API. Publishing needs a confirmation code.";
-const postrallyPrice = "Per workspace. Prices not published yet.";
+// Built from pricing.ts so compare pages and FAQs can't drift from /pricing again.
+const paidPlans = plans.filter((plan) => plan.monthly.intl > 0);
+const paidPrices = paidPlans.map((plan) => `$${plan.monthly.intl} (${plan.name})`);
+const priceSummary = `Free plan, then ${paidPrices.join(", ")} a month. ${trialDays}-day free trial on paid plans.`;
+const postrallyPrice = `Per workspace, not per person. ${priceSummary}`;
 
 export const comparisons: ComparePage[] = [
   {
     slug: "buffer",
     name: "Buffer",
     title: "PostRally vs Buffer",
-    description: "Why PostRally is the Buffer alternative for people who post from Claude or ChatGPT, post to Telegram, and want analytics that don't mix up numbers. Checked side by side, with sources.",
+    description: "Why PostRally is the Buffer alternative if you post to Telegram, want a confirmation step before an AI assistant publishes, and want analytics that don't mix up numbers. Checked side by side, with sources.",
     rows: [
       { label: "Pricing model", postrally: postrallyPrice, them: "Per connected channel, with a free plan for a few channels." },
       { label: "Networks", postrally: postrallyNetworks, them: "Facebook, Instagram, TikTok, YouTube, LinkedIn, Google Business Profile, X, Pinterest, Threads, Bluesky, Mastodon" },
-      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Not covered by the sources we checked. See Buffer's site." },
+      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: an MCP server for Claude, ChatGPT, Cursor and other tools, included on every plan." },
     ],
-    theyAreStronger: ["Years in the market and a free plan you can start on today.", "Google Business Profile posting, which PostRally doesn't do.", "Published prices you can plan around."],
+    theyAreStronger: ["Years in the market and a free plan you can start on today.", "Google Business Profile posting, which PostRally doesn't do.", "An MCP server on every plan, Free included."],
     postrallyIsDifferent: ["Telegram channels, which Buffer's network list doesn't include.", "AI assistants can draft and schedule, but never publish without your confirmation code.", "Analytics only adds up numbers that mean the same on every network; views stay per network."],
-    bottomLine: "PostRally is the better pick if AI is part of how you work. Claude or ChatGPT drafts and schedules your posts, and nothing goes out until you confirm. You also get Telegram, and analytics that never add up numbers that mean different things on different networks. Buffer still makes sense if Google Business Profile is a must.",
+    bottomLine: "Both work from Claude and ChatGPT. PostRally is the better pick if you want a safety step: an assistant can draft and schedule, but nothing goes out until you confirm the preview's code. You also get Telegram, and analytics that never add up numbers that mean different things on different networks. Buffer still makes sense if Google Business Profile is a must or you only need a few channels.",
     sources: [
       { label: "Buffer pricing (official, check current prices)", url: "https://buffer.com/pricing" },
+      { label: "Buffer MCP server (official)", url: "https://buffer.com/mcp" },
       { label: "SocialPilot: Buffer pricing in 2026", url: "https://www.socialpilot.co/insights/buffer-pricing" },
       { label: "NapoleonCat: Buffer per-channel billing", url: "https://napoleoncat.com/blog/buffer-pricing/" },
     ],
@@ -226,13 +233,14 @@ export const comparisons: ComparePage[] = [
     rows: [
       { label: "Pricing model", postrally: postrallyPrice, them: "Per user, paid plans only (trial available)." },
       { label: "Networks", postrally: postrallyNetworks, them: "Instagram, Facebook, X, LinkedIn, TikTok, YouTube, Pinterest, Threads, Bluesky, WhatsApp" },
-      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Not covered by the sources we checked. See Hootsuite's site." },
+      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: MCP servers for ChatGPT, Claude, Gemini and Copilot, covering drafts, scheduling, inbox and listening." },
     ],
     theyAreStronger: ["Social listening across many sites, which PostRally doesn't have.", "WhatsApp, which PostRally doesn't post to.", "Enterprise sales, support and compliance programs."],
     postrallyIsDifferent: ["Priced per workspace, not per user, so adding a teammate doesn't change the plan.", "Mastodon and Telegram, which aren't in Hootsuite's listed publishing networks.", "Approval flow where editing an approved post sends it back for review."],
     bottomLine: "PostRally is the better pick for a growing team. You pay per workspace, so a new teammate doesn't raise the bill, and editing an approved post sends it back for review automatically. Mastodon and Telegram are included. Hootsuite still makes sense if you need social listening or WhatsApp.",
     sources: [
       { label: "Hootsuite pricing (official, check current prices)", url: "https://www.hootsuite.com/plans" },
+      { label: "Hootsuite MCP servers (official)", url: "https://www.hootsuite.com/integrations/mcp" },
       { label: "SocialPilot: Hootsuite pricing in 2026", url: "https://www.socialpilot.co/?p=715189" },
       { label: "Makerstack: Hootsuite review 2026", url: "https://makerstack.co/reviews/hootsuite-review/" },
     ],
@@ -280,7 +288,7 @@ export const comparisons: ComparePage[] = [
 // Per-page FAQs (Ribbon guides). Built from the facts above, so a page can't claim more than its own data.
 export type Faq = { q: string; a: string };
 
-const pricingFaq: Faq = { q: "How much does PostRally cost?", a: "PostRally is priced per workspace, so adding a teammate doesn't change the plan. Prices aren't published yet." };
+const pricingFaq: Faq = { q: "How much does PostRally cost?", a: `PostRally is priced per workspace, so adding a teammate doesn't change the plan. ${priceSummary}` };
 const noAutoPublish = "No. You see a preview first, and publishing needs the confirmation code from that preview. The code expires after ten minutes, and asking twice never posts twice.";
 
 export function integrationFaqs(p: SeoPage): Faq[] {
@@ -307,7 +315,7 @@ export function compareFaqs(p: ComparePage): Faq[] {
   return [
     { q: `Why switch from ${p.name} to PostRally?`, a: p.postrallyIsDifferent.join(" ") },
     { q: "Can I use PostRally from Claude or ChatGPT?", a: postrallyAi },
-    price ? { q: `How are PostRally and ${p.name} priced?`, a: `PostRally: ${price.postrally} ${p.name}: ${price.them} We list pricing models, not prices, because they change often.` } : pricingFaq,
+    price ? { q: `How are PostRally and ${p.name} priced?`, a: `PostRally: ${price.postrally} ${p.name}: ${price.them} We list ${p.name}'s pricing model, not its prices, because they change often.` } : pricingFaq,
     { q: `When is ${p.name} the better fit?`, a: p.theyAreStronger.join(" ") },
   ];
 }

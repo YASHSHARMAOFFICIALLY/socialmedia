@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { mdAlt } from "@/lib/ai-pages";
+import { shareTags } from "@/lib/seo";
 import { productName as name } from "@/landing/content";
 import { LegalPage } from "@/landing/legal-page";
 
+const pageTitle = `Privacy Policy | ${name}`;
+const pageDescription = `What ${name} collects, why, who processes it and how to delete it.`;
+
 export const metadata: Metadata = {
-  title: `Privacy Policy | ${name}`,
-  description: `What ${name} collects, why, who processes it and how to delete it.`,
+  title: pageTitle,
+  description: pageDescription,
   alternates: { canonical: "/privacy", types: mdAlt("/privacy") },
+  ...shareTags(pageTitle, pageDescription, "/privacy"),
 };
 
 export default function Page() {

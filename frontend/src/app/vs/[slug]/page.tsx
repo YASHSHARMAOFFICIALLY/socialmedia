@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { mdAlt } from "@/lib/ai-pages";
+import { shareTags } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { comparisons } from "@/landing/seo-pages";
 import { ComparePageView } from "@/landing/compare-page";
@@ -13,7 +14,14 @@ export async function generateMetadata({ params }: PageProps<"/vs/[slug]">): Pro
   const { slug } = await params;
   const page = comparisons.find((p) => p.slug === slug);
   if (!page) return {};
-  return { title: `${page.title}: pricing model, networks and AI assistants`, description: page.description, alternates: { canonical: `/vs/${page.slug}`, types: mdAlt(`/vs/${page.slug}`) } };
+  const title = `${page.title}: pricing model, networks and AI assistants`;
+  const path = `/vs/${page.slug}`;
+  return {
+    title,
+    description: page.description,
+    alternates: { canonical: path, types: mdAlt(path) },
+    ...shareTags(title, page.description, path),
+  };
 }
 
 export default async function Page({ params }: PageProps<"/vs/[slug]">) {
