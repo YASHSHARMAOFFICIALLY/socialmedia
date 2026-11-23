@@ -1,5 +1,5 @@
-import { faq, footer, hero, demo, platforms, productName } from "@/landing/content";
-import { channelFaqs, channels, compareFaqs, comparedOn, comparisons, integrationFaqs, integrations, type Faq, type SeoPage } from "@/landing/seo-pages";
+import { faq, footer, hero, demo, legalUpdated, platforms, productName } from "@/landing/content";
+import { channelFaqs, channels, compareFaqs, comparedOn, comparisons, hubs, integrationFaqs, integrations, type Faq, type Hub, type SeoPage } from "@/landing/seo-pages";
 import { siteUrl } from "@/lib/site";
 import { formatPrice, plans, priceFor, pricingFaqs, trialDays } from "@/landing/pricing";
 
@@ -7,7 +7,9 @@ import { formatPrice, plans, priceFor, pricingFaqs, trialDays } from "@/landing/
 // /llms-full.txt and sitemap.xml all read this list, so a page cannot exist in one and not the others.
 // Adding a public route = add it here (sitemap and llms files follow).
 
-export type AiPage = { path: string; title: string; description: string; priority: number; section: string; md: string };
+// lastModified only where we have an honest date (compare checks, legal updates). A fake "now" on
+// every build teaches search engines to ignore it.
+export type AiPage = { path: string; title: string; description: string; priority: number; section: string; md: string; lastModified?: string };
 
 const list = (items: readonly string[]) => items.map((i) => `- ${i}`).join("\n");
 const steps = (items: readonly string[]) => items.map((s, i) => `${i + 1}. ${s}`).join("\n");
@@ -49,8 +51,15 @@ const pricingMd = [
   ...pricingFaqs.flatMap((i) => ["", `### ${i.q}`, i.a]),
 ].join("\n");
 
+const hubMd = (hub: Hub) =>
+  [`# ${hub.title}`, "", hub.description, "", ...hub.links.map((l) => `- [${l.label}](${siteUrl}${l.href}): ${l.description}`)].join("\n");
+
+const hubPage = (hub: Hub, section: string): AiPage => ({
+  path: hub.path, title: hub.title, description: hub.description, priority: 0.6, section, md: hubMd(hub),
+});
+
 const legal = (path: string, title: string, description: string): AiPage => ({
-  path, title, description, priority: 0.3, section: "Legal",
+  path, title, description, priority: 0.3, section: "Legal", lastModified: legalUpdated,
   md: `# ${title}\n\n${description}\n\nFull text: ${siteUrl}${path}`,
 });
 
@@ -65,7 +74,10 @@ export const aiPages: AiPage[] = [
   },
   ...integrations.map((p) => ({ path: `/integrations/${p.slug}`, title: p.title, description: p.description, priority: 0.8, section: "Use it from", md: seoMd(p, integrationFaqs(p)) })),
   ...channels.map((p) => ({ path: `/channels/${p.slug}`, title: p.title, description: p.description, priority: 0.7, section: "Networks", md: seoMd(p, channelFaqs(p)) })),
-  ...comparisons.map((p) => ({ path: `/vs/${p.slug}`, title: p.title, description: p.description, priority: 0.7, section: "Compare", md: compareMd(p) })),
+  ...comparisons.map((p) => ({ path: `/vs/${p.slug}`, title: p.title, description: p.description, priority: 0.7, section: "Compare", md: compareMd(p), lastModified: comparedOn })),
+  hubPage(hubs.integrations, "Use it from"),
+  hubPage(hubs.channels, "Networks"),
+  hubPage(hubs.vs, "Compare"),
   {
     path: "/pricing",
     title: `${productName} pricing`,

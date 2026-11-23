@@ -3,9 +3,10 @@ import "./landing.css";
 import { SiteHeader } from "./sections/site-header";
 import { SiteFooter } from "./sections/site-footer";
 import { gutter } from "./components/layout";
+import { legalUpdated } from "./content";
 
 // Shared shell for /privacy and /terms: same header and footer as home, one readable text column.
-export const legalUpdated = "16 November 2026";
+export { legalUpdated };
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (

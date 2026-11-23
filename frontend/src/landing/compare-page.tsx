@@ -7,6 +7,27 @@ import { SiteFooter } from "./sections/site-footer";
 import { gutter } from "./components/layout";
 import { AssistantDemoSlot } from "./stageshow/assistant-demo-slot";
 import { compareDemo } from "./stageshow/assistant-demos";
+import { Breadcrumbs } from "./components/breadcrumbs";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/site";
+import { isoDay } from "@/lib/seo";
+
+// WebPage data with the date the comparison was checked: freshness matters for comparison queries.
+function compareStructuredData(page: ComparePage, path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${siteUrl}${path}#page`,
+    url: `${siteUrl}${path}`,
+    name: page.title,
+    description: page.description,
+    inLanguage: "en",
+    dateModified: isoDay(comparedOn),
+    isPartOf: { "@id": `${siteUrl}/#site` },
+    about: { "@id": `${siteUrl}/#app` },
+    publisher: { "@id": `${siteUrl}/#org` },
+  };
+}
 
 // /vs/<slug>: a side-by-side table, where the other tool is stronger, where PostRally differs, and the
 // sources with the date they were checked. Same white page, header and footer as the rest of the site.
@@ -16,7 +37,14 @@ export function ComparePageView({ page }: { page: ComparePage }) {
     <div className="landing relative flex-1 bg-white font-sans text-ink">
       <SiteHeader solid />
       <main className={`${gutter} pt-36 pb-24 sm:pt-44 sm:pb-32`}>
-        <p className="text-sm font-medium text-muted">Compare</p>
+        <Breadcrumbs
+          items={[
+            { name: "Home", path: "/" },
+            { name: "Compare", path: "/vs" },
+            { name: page.title, path },
+          ]}
+        />
+        <JsonLd data={compareStructuredData(page, path)} />
         <div className="mt-4 grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
           <div>
             <h1 className="font-heading text-heading text-ink">{page.title}</h1>

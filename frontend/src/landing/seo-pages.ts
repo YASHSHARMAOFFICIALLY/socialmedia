@@ -325,3 +325,32 @@ export function related<T extends { slug: string }>(list: readonly T[], slug: st
   const i = list.findIndex((p) => p.slug === slug);
   return Array.from({ length: Math.min(n, list.length - 1) }, (_, k) => list[(i + 1 + k) % list.length]);
 }
+
+// Hub pages (/integrations, /channels, /vs): one list per footer column, built from the lists above.
+export type Hub = {
+  path: string;
+  title: string;
+  description: string;
+  links: { href: string; label: string; description: string }[];
+};
+
+export const hubs = {
+  integrations: {
+    path: "/integrations",
+    title: "Integrations",
+    description: "Schedule and check your posts from Claude, ChatGPT, Cursor, Claude Code or the REST API. An assistant never publishes without your confirmation.",
+    links: integrations.map((p) => ({ href: `/integrations/${p.slug}`, label: p.title, description: p.description })),
+  },
+  channels: {
+    path: "/channels",
+    title: "Networks",
+    description: `The 11 networks PostRally posts to: ${postrallyNetworks}. Each page lists what you can post and what gets checked before it goes out.`,
+    links: channels.map((p) => ({ href: `/channels/${p.slug}`, label: p.title, description: p.description })),
+  },
+  vs: {
+    path: "/vs",
+    title: "Compare",
+    description: `PostRally side by side with other social media schedulers: pricing model, networks and AI assistants, with sources checked ${comparedOn}.`,
+    links: comparisons.map((p) => ({ href: `/vs/${p.slug}`, label: p.title, description: p.description })),
+  },
+} satisfies Record<string, Hub>;

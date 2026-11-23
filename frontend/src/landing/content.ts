@@ -198,3 +198,6 @@ export const askAi = {
     { name: "Grok", url: "https://grok.com/?q=" },
   ],
 } as const;
+
+// Shown on /privacy and /terms, and used as their sitemap lastmod. Change it when either page changes.
+export const legalUpdated = "16 November 2026";

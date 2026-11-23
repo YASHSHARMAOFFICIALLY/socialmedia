@@ -17,15 +17,26 @@ function Column({
   children,
   list,
   id,
+  href,
 }: {
   title: string;
   children: React.ReactNode;
   list?: string;
   id?: string;
+  /** Hub page listing everything in this column. */
+  href?: string;
 }) {
   return (
     <nav id={id} aria-label={title} className="scroll-mt-28">
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      <h2 className="text-sm font-semibold text-ink">
+        {href ? (
+          <Link href={href} className="underline-offset-4 hover:underline">
+            {title}
+          </Link>
+        ) : (
+          title
+        )}
+      </h2>
       <ul className={`mt-4 ${list ?? ""}`}>{children}</ul>
     </nav>
   );
@@ -59,7 +70,7 @@ export function SiteFooter() {
                 <a
                   href={l.url + encodeURIComponent(askAi.prompt)}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3.5 text-sm font-medium text-ink transition-colors hover:border-ink"
                 >
                   <Glyph name={l.name} />
@@ -101,7 +112,7 @@ export function SiteFooter() {
             </li>
           </Column>
 
-          <Column title="Use it from" id="integrations">
+          <Column title="Use it from" id="integrations" href="/integrations">
             {integrations.map((p) => (
               <li key={p.slug}>
                 {/* Opens the product's own site; the REST API has none, so it opens our page. */}
@@ -121,7 +132,7 @@ export function SiteFooter() {
             ))}
           </Column>
 
-          <Column title="Networks" list="grid grid-cols-2 gap-x-6">
+          <Column title="Networks" list="grid grid-cols-2 gap-x-6" href="/channels">
             {channels.map((p) => (
               <li key={p.slug}>
                 <Link href={`/channels/${p.slug}`} className={linkClass}>
@@ -132,7 +143,7 @@ export function SiteFooter() {
             ))}
           </Column>
 
-          <Column title="Compare" id="compare">
+          <Column title="Compare" id="compare" href="/vs">
             {comparisons.map((p) => (
               <li key={p.slug}>
                 <Link href={`/vs/${p.slug}`} className={linkClass}>

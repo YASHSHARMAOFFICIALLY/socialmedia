@@ -8,12 +8,14 @@ const aiAllowed = [
   "GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended",
 ];
 const aiBlocked = ["CCBot", "Bytespider", "Meta-ExternalAgent"];
+// /md/ twins are noindex copies; the rest are signed-in or admin screens.
+const privateRoutes = ["/md/", "/admin", "/accounts"];
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/md/", "/admin"] },
-      { userAgent: aiAllowed, allow: "/", disallow: ["/md/", "/admin"] },
+      { userAgent: "*", allow: "/", disallow: privateRoutes },
+      { userAgent: aiAllowed, allow: "/", disallow: privateRoutes },
       { userAgent: aiBlocked, disallow: "/" },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

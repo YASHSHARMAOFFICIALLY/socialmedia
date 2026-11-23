@@ -7,12 +7,15 @@ import { SiteFooter } from "@/landing/sections/site-footer";
 import { gutter } from "@/landing/components/layout";
 import { PageFaq } from "@/landing/components/page-extras";
 import { PricingTable } from "@/landing/pricing-table";
-import { pricingFaqs, trialDays } from "@/landing/pricing";
+import { plans, pricingFaqs, trialDays } from "@/landing/pricing";
 
 const title = "PostRally pricing";
 const description = `Free plan, then Starter, Pro and Agency, monthly or yearly with two months free. Every paid plan starts with a ${trialDays}-day free trial. Cancel anytime.`;
 
-const pageTitle = `${title}: plans for creators, teams and agencies`;
+// Lowest paid USD price, from pricing.ts, so the title can't go stale.
+const paidPrices = plans.map((plan) => plan.monthly.intl).filter((price) => price > 0);
+const lowestPaid = Math.min(...paidPrices);
+const pageTitle = `PostRally Pricing: Free Plan, Paid Plans from $${lowestPaid}/month`;
 const pageDescription = description;
 
 export const metadata: Metadata = {

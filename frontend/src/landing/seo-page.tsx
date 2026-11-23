@@ -9,6 +9,7 @@ import { networkLogos } from "./components/network-logos";
 import { assistantLogos } from "./components/assistant-logos";
 import { AssistantDemoSlot } from "./stageshow/assistant-demo-slot";
 import { demos } from "./stageshow/assistant-demos";
+import { Breadcrumbs } from "./components/breadcrumbs";
 
 // One template for every footer-linked page (integrations and channels): what it is, what you can
 // do, how to connect, then the way back to the live demo. Same white page, header and footer as home.
@@ -22,14 +23,20 @@ export function SeoPageView({ page, kind }: { page: SeoPage; kind: "Integration"
     <div className="landing relative flex-1 bg-paper font-sans text-ink">
       <SiteHeader solid />
       <main className={`${gutter} pt-36 pb-24 sm:pt-44 sm:pb-32`}>
-        <p className="flex items-center gap-2 text-sm font-medium text-muted">
+        <div className="flex items-center gap-2">
           {logo && (
-            <svg aria-hidden viewBox="0 0 24 24" className="size-5">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0">
               <path d={logo.path} fill={page.name === "Instagram" ? "#d6249f" : logo.color} />
             </svg>
           )}
-          {kind}: {page.name}
-        </p>
+          <Breadcrumbs
+            items={[
+              { name: "Home", path: "/" },
+              { name: integration ? "Integrations" : "Networks", path: base },
+              { name: page.name, path },
+            ]}
+          />
+        </div>
         <div className={demo ? "mt-4 grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6" : "mt-4"}>
           <div>
             <h1 className="max-w-3xl font-heading text-heading text-ink">{page.title}</h1>

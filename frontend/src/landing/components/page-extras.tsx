@@ -22,7 +22,7 @@ export function AskAiRow({ path, title, className }: { path: string; title: stri
             <a
               href={l.url + encodeURIComponent(prompt)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="nofollow noopener noreferrer"
               aria-label={`Ask ${l.name} about this page (opens in a new tab)`}
               title={`Ask ${l.name}`}
               className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-white transition-colors hover:border-ink"

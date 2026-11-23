@@ -28,3 +28,9 @@ export function shareTags(title: string, description: string, path: string): Pic
     },
   };
 }
+
+/** "15 November 2026" -> "2026-11-15". Parsed as UTC so the build machine's timezone can't shift the day. */
+export function isoDay(text: string): string {
+  const parsed = new Date(`${text} UTC`);
+  return parsed.toISOString().slice(0, 10);
+}
