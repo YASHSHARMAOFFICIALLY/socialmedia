@@ -101,6 +101,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/about" className={linkClass}>
+                About
+              </Link>
+            </li>
+            <li>
               <Link href="/login" className={linkClass}>
                 Log in
               </Link>
@@ -182,7 +187,7 @@ export function SiteFooter() {
           </p>
           <p className="flex flex-wrap items-center gap-x-4">
             <span>
-              Posts to {channels.length} networks from one composer, your AI
+              Supports {channels.length} networks from one composer, your AI
               assistant or the API.
             </span>
             <Link href="/privacy" className="inline-flex min-h-9 items-center hover:text-ink">

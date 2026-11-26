@@ -28,8 +28,7 @@ const organization = {
   description: footer.description,
   // Separates us from the unrelated "Postrally" treasure-hunt app and the Rauschenberg print.
   disambiguatingDescription: "A social media scheduling and publishing tool, not a treasure-hunt app.",
-  // ponytail: add more sameAs (LinkedIn, Product Hunt) once those profiles exist, see TODO.local.md.
-  sameAs: ["https://x.com/buildwithyash"],
+  // No sameAs until an official PostRally profile exists (TODO.local.md). A personal account is not the organisation.
 };
 
 const application = {

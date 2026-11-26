@@ -6,7 +6,7 @@ export function GET() {
   const body = [
     `# ai.txt for ${productName}`, "",
     "## Identity",
-    `Name: ${productName}`, `Site: ${siteUrl}`, "Summary: social media scheduler that posts to eleven networks and works from Claude, ChatGPT and Cursor.", "",
+    `Name: ${productName}`, `Site: ${siteUrl}`, "Summary: social media scheduler that supports eleven networks and works from Claude, ChatGPT and Cursor.", "",
     "## Allowed",
     "- Reading, quoting and summarising public pages, with a link back to the page.",
     "- AI search and assistant fetches made on behalf of a user.",

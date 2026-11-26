@@ -2,6 +2,9 @@
 // Claims must be backed by backend/docs/PROGRESS.md. Screen data is example content with placeholder
 // account names, never invented customers or statistics.
 
+import { approvalNote } from "./seo-pages";
+import { trialDays } from "./pricing";
+
 export const productName = "PostRally";
 
 export const nav = [
@@ -148,7 +151,7 @@ export const faq = {
   intro: "Networks, AI assistants, scheduling, analytics and pricing.",
   items: [
     { q: "What is PostRally?", a: "PostRally is a social media scheduler for creators, small businesses and agencies. You write one post, tailor it for Instagram, X, LinkedIn, YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram, schedule it in any timezone and see how it did. It also works from Claude, ChatGPT and Cursor, and an assistant can never publish without your confirmation." },
-    { q: "Which social networks does PostRally support?", a: "Instagram, X, LinkedIn, YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram. LinkedIn company page publishing is not supported yet." },
+    { q: "Which social networks does PostRally support?", a: `Instagram, X, LinkedIn, YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram. LinkedIn company page publishing is not supported yet. ${approvalNote}` },
     { q: "Do I need to use AI to use PostRally?", a: "No. You can manage everything in the PostRally app. The AI integrations are optional." },
     { q: "Can I publish the same content on multiple platforms?", a: "Yes. Start with one post, create a version for each network, review them and schedule them from the same composer." },
     { q: "Can I schedule posts in advance?", a: "Yes. Schedule posts for a date and time, set them to repeat daily, weekly or monthly, and manage everything in the publishing calendar." },
@@ -181,6 +184,7 @@ export const askAi = {
   prompt: [
     "I'm looking at PostRally, a social media scheduler. This is what it says it does:",
     "- Write one post and tailor it per account for Instagram, X, LinkedIn (personal profiles), YouTube, Threads, Facebook Pages, Pinterest, TikTok, Bluesky, Mastodon and Telegram.",
+    `- ${approvalNote}`,
     "- Checks each version against that network's limits before it goes out.",
     "- Schedules at a local time in any timezone, handles daylight saving, warns about clashing posts and supports daily, weekly or monthly repeats.",
     "- Analytics adds up only comparable numbers (likes, comments, followers); views and reach stay per network. Best network, format and posting time appear after five posts per network.",
@@ -197,6 +201,47 @@ export const askAi = {
     { name: "Perplexity", url: "https://www.perplexity.ai/search?q=" },
     { name: "Grok", url: "https://grok.com/?q=" },
   ],
+} as const;
+
+// /about: HTML (app/about/page.tsx) and Markdown (lib/ai-pages.ts) both read this. Facts only from
+// backend/docs/PROGRESS.md; no founder, company or customer details until they are approved for the site.
+export const about = {
+  path: "/about",
+  title: "About PostRally",
+  description: "What PostRally is, who it is for, and how a post drafted by an AI assistant waits for your confirmation.",
+  sections: [
+    {
+      heading: "What PostRally is",
+      paragraphs: [
+        "PostRally is a social media scheduler. You write one post, make a version for each network, schedule it at a local time in any timezone and see how it did.",
+        "You can do all of this in the PostRally app, or from Claude, ChatGPT, Cursor and Claude Code through PostRally's MCP server. There is also a CLI and a REST API with signed webhooks.",
+      ],
+    },
+    {
+      heading: "Who it is for",
+      paragraphs: [
+        "Creators, small businesses and agencies who post to several networks and want one place to plan, publish and measure. Plans are priced per workspace, not per person.",
+      ],
+    },
+    {
+      heading: "Where it posts",
+      paragraphs: [
+        `PostRally supports ${platforms.length} networks: ${platforms.join(", ")}. LinkedIn posting is for personal profiles; company pages are not supported yet.`,
+        approvalNote,
+      ],
+    },
+  ],
+  confirmation: {
+    heading: "How preview confirmation works",
+    steps: [
+      "You ask your assistant to schedule or publish a post.",
+      "PostRally returns a preview: the text, the accounts, the time and a confirmation code. Nothing is created yet.",
+      "To publish, the assistant sends that code back with the same post, accounts and time, and your AI app asks you to approve the step.",
+      "The code expires after ten minutes, and PostRally refuses it if the post changed after the preview.",
+      "Sending the same code twice returns the first result, so nothing posts twice.",
+    ],
+  },
+  pricing: `There is a free plan, and every paid plan starts with a ${trialDays}-day free trial.`,
 } as const;
 
 // Shown on /privacy and /terms, and used as their sitemap lastmod. Change it when either page changes.

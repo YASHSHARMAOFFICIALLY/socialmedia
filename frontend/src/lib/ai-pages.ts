@@ -1,4 +1,4 @@
-import { faq, footer, hero, demo, legalUpdated, platforms, productName } from "@/landing/content";
+import { about, faq, footer, hero, demo, legalUpdated, platforms, productName } from "@/landing/content";
 import { channelFaqs, channels, compareFaqs, comparedOn, comparisons, hubs, integrationFaqs, integrations, type Faq, type Hub, type SeoPage } from "@/landing/seo-pages";
 import { siteUrl } from "@/lib/site";
 import { formatPrice, plans, priceFor, pricingFaqs, trialDays } from "@/landing/pricing";
@@ -58,6 +58,13 @@ const hubPage = (hub: Hub, section: string): AiPage => ({
   path: hub.path, title: hub.title, description: hub.description, priority: 0.6, section, md: hubMd(hub),
 });
 
+const aboutMd = [
+  `# ${about.title}`, "", about.description,
+  ...about.sections.flatMap((s) => ["", `## ${s.heading}`, ...s.paragraphs.flatMap((p) => ["", p])]),
+  "", `## ${about.confirmation.heading}`, "", steps(about.confirmation.steps),
+  "", "## Pricing", "", `${about.pricing} See [pricing](${siteUrl}/pricing).`,
+].join("\n");
+
 const legal = (path: string, title: string, description: string): AiPage => ({
   path, title, description, priority: 0.3, section: "Legal", lastModified: legalUpdated,
   md: `# ${title}\n\n${description}\n\nFull text: ${siteUrl}${path}`,
@@ -86,6 +93,7 @@ export const aiPages: AiPage[] = [
     section: "Product",
     md: pricingMd,
   },
+  { path: about.path, title: about.title, description: about.description, priority: 0.5, section: "Product", md: aboutMd },
   legal("/privacy", "Privacy Policy", `What ${productName} collects, why, who processes it and how to delete it.`),
   legal("/terms", "Terms of Service", `The terms for using ${productName}.`),
 ];

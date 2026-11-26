@@ -14,6 +14,8 @@ export type SeoPage = {
   description: string; // meta description and intro
   points: string[];
   steps?: string[];
+  /** Networks only: the platform approval public posting still waits on. Remove once it is granted. */
+  review?: string;
 };
 
 export const integrations: SeoPage[] = [
@@ -87,13 +89,14 @@ export const integrations: SeoPage[] = [
   },
 ];
 
-export const channels: SeoPage[] = [
+const channelList: SeoPage[] = [
   {
     slug: "instagram",
     name: "Instagram",
     site: "https://www.instagram.com",
     title: "Instagram scheduler",
-    description: "Schedule Instagram posts, carousels and Reels with PostRally, check them against Instagram's formats before they go out, and see likes, comments, reach and audience demographics.",
+    description: "Instagram posts, carousels and Reels, checked against Instagram's formats, with reach and demographics.",
+    review: "Meta's app review",
     points: ["Carousels, including video slides, and Reels.", "Media checked against Instagram's formats on upload.", "Audience demographics alongside likes and comments.", "Its own caption and media when you post the same idea elsewhere."],
   },
   {
@@ -125,7 +128,8 @@ export const channels: SeoPage[] = [
     name: "Threads",
     site: "https://www.threads.com",
     title: "Threads scheduler",
-    description: "Schedule Threads posts and carousels with PostRally, checked against Threads' 500-character limit before they go out.",
+    description: "Threads posts and carousels, checked against Threads' 500-character limit before they go out.",
+    review: "Meta's app review",
     points: ["Text up to 500 characters, counting emoji the way Threads does.", "Carousels of 2 to 20 images or videos."],
   },
   {
@@ -133,7 +137,8 @@ export const channels: SeoPage[] = [
     name: "Facebook",
     site: "https://www.facebook.com",
     title: "Facebook Page post scheduler",
-    description: "Schedule posts to your Facebook Pages with PostRally and see how each one did next to your other networks.",
+    description: "Posts to your Facebook Pages, with stats for each one next to your other networks.",
+    review: "Meta's app review",
     points: ["Posts to Facebook Pages.", "Page and post stats collected automatically."],
   },
   {
@@ -141,7 +146,8 @@ export const channels: SeoPage[] = [
     name: "Pinterest",
     site: "https://www.pinterest.com",
     title: "Pinterest pin scheduler",
-    description: "Schedule Pinterest pins and video pins with PostRally, with titles and descriptions checked against Pinterest's limits.",
+    description: "Image and video pins, with titles and descriptions checked against Pinterest's limits.",
+    review: "Pinterest grants Standard access",
     points: ["Image and video pins.", "Title, description, link and alt text checked against Pinterest's limits.", "Pin stats collected automatically."],
   },
   {
@@ -149,7 +155,8 @@ export const channels: SeoPage[] = [
     name: "TikTok",
     site: "https://www.tiktok.com",
     title: "TikTok video scheduler",
-    description: "Schedule TikTok videos with PostRally and keep their stats next to your other networks.",
+    description: "TikTok videos with captions, and their stats next to your other networks.",
+    review: "TikTok's app audit",
     points: ["Video posts with captions.", "Video stats collected automatically."],
   },
   {
@@ -177,6 +184,24 @@ export const channels: SeoPage[] = [
     points: ["Posts and media albums.", "Scheduled in your timezone like every other network."],
   },
 ];
+
+// Built and tested against mocked APIs, but public posting needs each platform's approval first
+// (backend/docs/PROGRESS.md Phase 12, backend/docs/integrations.md gates). Until an approval is
+// confirmed, the page, its description, FAQ and Markdown say so instead of "publishes".
+const pendingNote = (p: SeoPage) => `Public posting opens after ${p.review}.`;
+
+export const channels: SeoPage[] = channelList.map((p) => {
+  if (!p.review) return p;
+  return {
+    ...p,
+    description: `${p.description} ${pendingNote(p)}`,
+    points: [...p.points, pendingNote(p)],
+  };
+});
+
+const pendingNames = channels.filter((p) => p.review).map((p) => p.name);
+const pendingList = `${pendingNames.slice(0, -1).join(", ")} and ${pendingNames.at(-1)}`;
+export const approvalNote = `Public posting to ${pendingList} opens once each platform approves PostRally's app.`;
 
 // /vs/<slug> comparison pages. Rules: only facts we checked (sources listed on each page, checked on
 // the date below); pricing *models* only, never prices, because third-party price lists disagree and
@@ -209,77 +234,104 @@ export const comparisons: ComparePage[] = [
     slug: "buffer",
     name: "Buffer",
     title: "PostRally vs Buffer",
-    description: "Why PostRally is the Buffer alternative if you post to Telegram, want a confirmation step before an AI assistant publishes, and want analytics that don't mix up numbers. Checked side by side, with sources.",
+    description: "PostRally vs Buffer: Telegram publishing, a confirmation step before an AI assistant publishes, and analytics that don't mix up numbers.",
     rows: [
-      { label: "Pricing model", postrally: postrallyPrice, them: "Per connected channel, with a free plan for a few channels." },
-      { label: "Networks", postrally: postrallyNetworks, them: "Facebook, Instagram, TikTok, YouTube, LinkedIn, Google Business Profile, X, Pinterest, Threads, Bluesky, Mastodon" },
+      { label: "Pricing model", postrally: postrallyPrice, them: "Per connected channel, with a free plan for up to 3 channels." },
+      { label: "Networks", postrally: postrallyNetworks, them: "Facebook, Instagram, TikTok, YouTube, LinkedIn, Google Business Profile, X, Pinterest, Threads, Bluesky, Mastodon, Substack" },
       { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: an MCP server for Claude, ChatGPT, Cursor and other tools, included on every plan." },
     ],
-    theyAreStronger: ["Years in the market and a free plan you can start on today.", "Google Business Profile posting, which PostRally doesn't do.", "An MCP server on every plan, Free included."],
+    theyAreStronger: [
+      "Years in the market and a free plan you can start on today.",
+      "Live publishing to Instagram, Facebook, Threads, Pinterest and TikTok, where PostRally still waits on platform approval.", "Google Business Profile posting, which PostRally doesn't do.", "An MCP server on every plan, Free included."],
     postrallyIsDifferent: ["Telegram channels, which Buffer's network list doesn't include.", "AI assistants can draft and schedule, but never publish without your confirmation code.", "Analytics only adds up numbers that mean the same on every network; views stay per network."],
     bottomLine: "Both work from Claude and ChatGPT. PostRally is the better pick if you want a safety step: an assistant can draft and schedule, but nothing goes out until you confirm the preview's code. You also get Telegram, and analytics that never add up numbers that mean different things on different networks. Buffer still makes sense if Google Business Profile is a must or you only need a few channels.",
     sources: [
       { label: "Buffer pricing (official, check current prices)", url: "https://buffer.com/pricing" },
       { label: "Buffer MCP server (official)", url: "https://buffer.com/mcp" },
-      { label: "SocialPilot: Buffer pricing in 2026", url: "https://www.socialpilot.co/insights/buffer-pricing" },
-      { label: "NapoleonCat: Buffer per-channel billing", url: "https://napoleoncat.com/blog/buffer-pricing/" },
     ],
   },
   {
     slug: "hootsuite",
     name: "Hootsuite",
     title: "PostRally vs Hootsuite",
-    description: "Why growing teams pick PostRally over Hootsuite: one price per workspace instead of per seat, Mastodon and Telegram included, and AI assistants that never publish without you. Checked side by side, with sources.",
+    description: "PostRally vs Hootsuite: one price per workspace instead of per user, Mastodon and Telegram included, and approvals for edited posts.",
     rows: [
-      { label: "Pricing model", postrally: postrallyPrice, them: "Per user, paid plans only (trial available)." },
-      { label: "Networks", postrally: postrallyNetworks, them: "Instagram, Facebook, X, LinkedIn, TikTok, YouTube, Pinterest, Threads, Bluesky, WhatsApp" },
-      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: MCP servers for ChatGPT, Claude, Gemini and Copilot, covering drafts, scheduling, inbox and listening." },
+      { label: "Pricing model", postrally: postrallyPrice, them: "Per user, paid plans only, with a 14-day free trial." },
+      {
+        label: "Networks",
+        postrally: postrallyNetworks,
+        them: "Its publishing page names Instagram, Facebook Pages, X, LinkedIn, TikTok, Threads and Bluesky. We found no full official list.",
+      },
+      {
+        label: "Use from Claude, ChatGPT or Cursor",
+        postrally: postrallyAi,
+        them: "Yes: MCP servers for ChatGPT, Claude, Gemini and Copilot for drafts, scheduling and the inbox. The listening connector is Enterprise only.",
+      },
     ],
-    theyAreStronger: ["Social listening across many sites, which PostRally doesn't have.", "WhatsApp, which PostRally doesn't post to.", "Enterprise sales, support and compliance programs."],
-    postrallyIsDifferent: ["Priced per workspace, not per user, so adding a teammate doesn't change the plan.", "Mastodon and Telegram, which aren't in Hootsuite's listed publishing networks.", "Approval flow where editing an approved post sends it back for review."],
-    bottomLine: "PostRally is the better pick for a growing team. You pay per workspace, so a new teammate doesn't raise the bill, and editing an approved post sends it back for review automatically. Mastodon and Telegram are included. Hootsuite still makes sense if you need social listening or WhatsApp.",
+    theyAreStronger: [
+      "Social listening, which PostRally doesn't have.",
+      "Live publishing to Instagram, Facebook, Threads and TikTok, where PostRally still waits on platform approval.",
+      "Enterprise sales, support and compliance programs.",
+    ],
+    postrallyIsDifferent: [
+      "Priced per workspace, not per user, so adding a teammate doesn't change the plan.",
+      "Mastodon and Telegram, which Hootsuite's publishing page doesn't name.",
+      "Approval flow where editing an approved post sends it back for review.",
+    ],
+    bottomLine: "PostRally is the better pick for a growing team. You pay per workspace, so a new teammate doesn't raise the bill, and editing an approved post sends it back for review automatically. Mastodon and Telegram are included. Hootsuite still makes sense if you need social listening or enterprise support.",
     sources: [
       { label: "Hootsuite pricing (official, check current prices)", url: "https://www.hootsuite.com/plans" },
+      { label: "Hootsuite publishing and scheduling (official)", url: "https://www.hootsuite.com/platform/publish" },
       { label: "Hootsuite MCP servers (official)", url: "https://www.hootsuite.com/integrations/mcp" },
-      { label: "SocialPilot: Hootsuite pricing in 2026", url: "https://www.socialpilot.co/?p=715189" },
-      { label: "Makerstack: Hootsuite review 2026", url: "https://makerstack.co/reviews/hootsuite-review/" },
     ],
   },
   {
     slug: "later",
     name: "Later",
     title: "PostRally vs Later",
-    description: "Why PostRally beats Later if you post beyond Instagram: all 11 networks publish on their own, with no phone reminders, plus an API and webhooks. Checked side by side, with sources.",
+    description: "PostRally vs Later: X, Bluesky, Mastodon and Telegram scheduling, long-form YouTube uploads, an API and webhooks. Compared with sources.",
     rows: [
       { label: "Pricing model", postrally: postrallyPrice, them: "Per social set, with users and AI credits as add-ons." },
-      { label: "Auto-publishing", postrally: "All 11 networks publish automatically.", them: "Instagram, Facebook, TikTok, Pinterest and LinkedIn auto-publish; other networks send a reminder to post by hand." },
+      {
+        label: "Auto-publishing",
+        postrally: `Scheduled posts publish on their own, with no phone reminder. ${approvalNote}`,
+        them: "Auto-publishes to Instagram business and creator accounts, TikTok, Facebook, Threads, Pinterest and LinkedIn. Instagram and TikTok can use a phone notification instead.",
+      },
       { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Not covered by the sources we checked. See Later's site." },
     ],
-    theyAreStronger: ["Visual Instagram planning and a long track record with creators.", "Snapchat, which PostRally doesn't support."],
-    postrallyIsDifferent: ["Every supported network publishes on its own; no phone reminders.", "Threads, Bluesky, Mastodon and Telegram alongside the big networks.", "A REST API and signed webhooks for your own tools."],
-    bottomLine: "PostRally is the better pick if you post to more than Instagram. Every one of its 11 networks publishes on its own, including Threads, Bluesky, Mastodon and Telegram, so you never get a phone reminder to post by hand. Developers get a REST API and signed webhooks. Later still makes sense if Snapchat matters to you.",
+    theyAreStronger: [
+      "A visual planner and a long track record with creators.",
+      "Snapchat, which PostRally doesn't support.",
+      "Live publishing to Instagram, Facebook, Threads, Pinterest and TikTok, where PostRally still waits on platform approval.",
+    ],
+    postrallyIsDifferent: [
+      "X, Bluesky, Mastodon and Telegram, which aren't in Later's supported platform list.",
+      "YouTube video uploads with a thumbnail; Later's listed YouTube post type is Shorts.",
+      "A REST API and signed webhooks for your own tools.",
+    ],
+    bottomLine: "PostRally is the better pick if you post to X, Bluesky, Mastodon or Telegram, upload full YouTube videos, or want a REST API and signed webhooks. Later still makes sense for its visual planner, Snapchat, or publishing to Instagram, TikTok, Facebook, Threads and Pinterest today.",
     sources: [
       { label: "Later pricing (official, check current prices)", url: "https://later.com/pricing/" },
-      { label: "Fastlancer: Later review 2026", url: "https://www.fastlancer.org/en/fastlancer-blog/later-review/" },
-      { label: "Postfast: Later vs Buffer 2026", url: "https://postfa.st/blog/later-vs-buffer-feature-and-pricing-comparison" },
+      { label: "Later help: supported platforms and post types (official)", url: "https://help.later.com/hc/en-us/articles/360060842914-Supported-Social-Platforms-Post-Types" },
+      { label: "Later help: auto publish and notification publishing (official)", url: "https://help.later.com/hc/en-us/articles/360043360553-Auto-Publish-vs-Notification-Publishing-How-to-Switch" },
     ],
   },
   {
     slug: "postiz",
     name: "Postiz",
     title: "PostRally vs Postiz",
-    description: "Why PostRally is the safer Postiz alternative: nothing to host, and an AI assistant can't publish anything until you confirm the preview. Checked side by side, with sources.",
+    description: "PostRally vs Postiz: a confirmation code before an AI assistant publishes, against open source, self-hosting and 30+ networks. With sources.",
     rows: [
       { label: "Licence and hosting", postrally: "Hosted service.", them: "Open source (AGPL-3.0); self-host it or use their cloud." },
       { label: "Networks", postrally: postrallyNetworks, them: "30+ including Reddit, Discord and Slack" },
-      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: MCP support since v1.39.2 (April 2025)." },
+      { label: "Use from Claude, ChatGPT or Cursor", postrally: postrallyAi, them: "Yes: MCP support since v1.39.3 (April 2025)." },
     ],
     theyAreStronger: ["Open source: you can read the code and run it on your own server.", "Far more networks, including Reddit, Discord and Slack.", "A large community (40,000+ GitHub stars)."],
-    postrallyIsDifferent: ["Publishing from an AI assistant needs a confirmation code from the preview; asking twice never posts twice.", "Analytics that won't add views across networks, because each network counts them differently.", "Nothing to host or update yourself."],
-    bottomLine: "PostRally is the better pick if you want to post, not run servers. There's nothing to install or update, and an AI assistant can't publish anything until you confirm the preview. Asking twice never posts twice. Postiz still makes sense if you need to self-host or post to Reddit, Discord or Slack.",
+    postrallyIsDifferent: ["Publishing from an AI assistant needs a confirmation code from the preview; asking twice never posts twice.", "Analytics that won't add views across networks, because each network counts them differently."],
+    bottomLine: "PostRally is the better pick if you want an AI assistant that can't publish anything until you confirm the preview's code. Asking twice never posts twice. Postiz, which also offers a hosted cloud, still makes sense if you want open source, self-hosting, or networks such as Reddit, Discord or Slack.",
     sources: [
       { label: "Postiz on GitHub (licence, stars)", url: "https://github.com/gitroomhq/postiz-app" },
-      { label: "Postiz: OpenClaw page (platform list)", url: "https://postiz.com/openclaw" },
+      { label: "Postiz pricing and channel list (official)", url: "https://postiz.com/pricing" },
       { label: "Postiz v1.39.3 release notes (MCP)", url: "https://postiz.com/news/postiz-v1-39-3-mcps-auto-posters-plugs" },
     ],
   },
@@ -295,14 +347,20 @@ export function integrationFaqs(p: SeoPage): Faq[] {
   return [
     p.steps ? { q: `How do I connect ${p.name} to PostRally?`, a: p.steps.join(" ") } : { q: `What can I do with the ${p.name}?`, a: p.points.join(" ") },
     ...(p.slug === "api" ? [] : [{ q: `Can ${p.name} publish a post without asking me?`, a: noAutoPublish }]),
-    { q: `Which networks can I post to from ${p.name}?`, a: `All eleven that PostRally supports: ${postrallyNetworks}.` },
+    { q: `Which networks can I post to from ${p.name}?`, a: `All eleven that PostRally supports: ${postrallyNetworks}. ${approvalNote}` },
     pricingFaq,
   ];
 }
 
+function channelPublishAnswer(p: SeoPage): string {
+  const onTime = `goes out at the time you set, in your timezone, with no reminder to post it by hand.`;
+  if (!p.review) return `Yes. A scheduled ${p.name} post ${onTime}`;
+  return `Not for public posts yet. The ${p.name} integration is built, and public posting opens after ${p.review}. After that, a scheduled post ${onTime}`;
+}
+
 export function channelFaqs(p: SeoPage): Faq[] {
   return [
-    { q: `Does PostRally publish to ${p.name} on its own?`, a: `Yes. A scheduled ${p.name} post goes out at the time you set, in your timezone. There's no reminder to post it by hand.` },
+    { q: `Does PostRally publish to ${p.name} on its own?`, a: channelPublishAnswer(p) },
     { q: `What can I schedule on ${p.name}?`, a: p.points.join(" ") },
     { q: `Can I send the same post to ${p.name} and my other networks?`, a: `Yes. Write it once, then change the caption, media or hashtags for each account. Each version is checked against that network's limits before it goes out.` },
     { q: `Can Claude or ChatGPT post to ${p.name} for me?`, a: `They can draft and schedule it. ${noAutoPublish}` },
@@ -344,7 +402,7 @@ export const hubs = {
   channels: {
     path: "/channels",
     title: "Networks",
-    description: `The 11 networks PostRally posts to: ${postrallyNetworks}. Each page lists what you can post and what gets checked before it goes out.`,
+    description: "The 11 networks PostRally supports, what you can publish on each, and which still wait on platform approval.",
     links: channels.map((p) => ({ href: `/channels/${p.slug}`, label: p.title, description: p.description })),
   },
   vs: {
