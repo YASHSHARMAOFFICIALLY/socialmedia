@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { nav, productName } from "../content";
+import { HeaderAccount } from "./header-account";
 
 // Fixed nav, TapMac/Ribbon style. Over the hero it is a full-width transparent bar with white
 // text; after ~160px of scroll it shrinks into a compact white pill (CSS scroll-driven animation in
@@ -23,12 +24,7 @@ export function SiteHeader({ solid = false }: { solid?: boolean }) {
             </li>
           ))}
         </ul>
-        <Link href="/login" className="ml-auto inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium opacity-90 transition-opacity hover:opacity-100 lg:ml-0">
-          Log in
-        </Link>
-        <Link href="/signup" className="site-nav-cta inline-flex min-h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold transition-transform duration-150 hover:-translate-y-px">
-          Get started
-        </Link>
+        <HeaderAccount />
       </nav>
     </header>
   );

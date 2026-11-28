@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { safeNext } from "@/lib/safe-next";
+import { signOut, useSignedInUser } from "@/lib/session";
 import { apiUrl } from "@/lib/site";
 import { LogoMark } from "../sections/site-header";
 
@@ -282,6 +283,50 @@ function CredentialFields({ signup }: { signup: boolean }) {
   );
 }
 
+/** Shown instead of the form to someone who already has a session. */
+function SignedIn({ label: name }: { label: string }) {
+  const [failed, setFailed] = useState(false);
+
+  async function logOut() {
+    setFailed(false);
+    const signedOut = await signOut();
+    setFailed(!signedOut);
+  }
+
+  return (
+    <div aria-live="polite">
+      <h1 className="font-heading text-heading text-ink">You&apos;re logged in</h1>
+      <p className="mt-4 text-base break-words text-muted">Signed in as {name}.</p>
+      <Link
+        href="/"
+        className="mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink/85"
+      >
+        Go to PostRally
+      </Link>
+      <button type="button" onClick={logOut} className={`mt-3 ${socialButton}`}>
+        Log out
+      </button>
+      {failed && (
+        <p role="alert" className="mt-3 text-sm text-red-800">
+          Couldn&apos;t log you out. Check your connection and try again.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The form for visitors; the signed-in panel once we know there is a session. */
+function AuthContent({ mode }: { mode: Mode }) {
+  const user = useSignedInUser();
+  // ?next= belongs to a flow that is waiting on this page (MCP authorize): keep the form for it.
+  const search = useSyncExternalStore(noSubscribe, () => window.location.search, () => "");
+  const hasNext = new URLSearchParams(search).has("next");
+  if (user && !hasNext) {
+    return <SignedIn label={user.label} />;
+  }
+  return <AuthForm mode={mode} />;
+}
+
 // Page shell: form on the left, right side left blank (white) on purpose for now.
 export function AuthPage({ mode }: { mode: Mode }) {
   return (
@@ -292,7 +337,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           PostRally
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
-          <AuthForm mode={mode} />
+          <AuthContent mode={mode} />
         </div>
       </main>
       <div aria-hidden className="hidden bg-white lg:block" />
