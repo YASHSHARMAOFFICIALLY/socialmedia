@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import type { Db, Queryable } from "../src/infrastructure/database/db.js";
 import request from "supertest";
 import { createTestApp, ORIGIN } from "./helpers/app.js";
+import { createFakeAdapter, ok } from "./helpers/fake-adapter.js";
+import { world } from "./helpers/world.js";
 
 // Every SQL statement is one Worker -> database round trip in production (docs/perf-audit-2026-11-30.md),
-// so the statement count of hot auth paths is a latency budget. NODE_ENV=development turns on
+// so the statement count of hot paths is a latency budget. NODE_ENV=development turns on
 // Better Auth's database rate limiter, as in production.
 const seen: string[] = [];
 let recording = false;
@@ -33,8 +35,9 @@ async function statementsFor(run: () => Promise<unknown>) {
   return [...seen];
 }
 
-describe("auth round trips", async () => {
-  const t = await createTestApp([], { wrapDb: countingDb, env: { NODE_ENV: "development" } });
+describe("round trips", async () => {
+  const adapters = ["linkedin", "x"].map((p) => createFakeAdapter(p as "x", () => ok()).adapter);
+  const t = await createTestApp(adapters, { wrapDb: countingDb, env: { NODE_ENV: "development" } });
   const user = await t.newUser("rt");
 
   it("get-session skips the database rate limiter", async () => {
@@ -55,5 +58,18 @@ describe("auth round trips", async () => {
       .set("Access-Control-Request-Method", "POST")
       .set("Access-Control-Request-Headers", "content-type");
     expect(res.headers["access-control-max-age"]).toBe("7200");
+  });
+
+  it("publishing to several destinations creates all jobs, events and outbox rows in one statement", async () => {
+    const w = await world(t, ["linkedin", "x"]);
+    const sql = await statementsFor(() =>
+      w.owner.agent.post(`/workspaces/${w.ws}/posts/${w.post}/publish`).set("Origin", ORIGIN).send({}));
+    expect(sql.filter((s) => s.includes("INSERT INTO publishing_jobs"))).toHaveLength(1);
+    const jobs = await t.db.query<{ n: number; events: number; outbox: number }>(
+      `SELECT count(*)::int AS n,
+              (SELECT count(*)::int FROM publishing_events e WHERE e.workspace_id = $1) AS events,
+              (SELECT count(*)::int FROM outbox_events o WHERE o.workspace_id = $1) AS outbox
+       FROM publishing_jobs WHERE workspace_id = $1`, [w.ws]);
+    expect(jobs.rows[0]).toEqual({ n: 2, events: 2, outbox: 2 });
   });
 });

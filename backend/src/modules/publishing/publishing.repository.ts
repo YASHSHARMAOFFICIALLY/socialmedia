@@ -12,11 +12,34 @@ const PUBLIC = "id, post_id, variant_id, social_account_id, platform, status, ne
 const ALL = `${PUBLIC}, workspace_id, lease_token, lease_until, unknown_since, idempotency_key`;
 
 export const publishingRepository = {
-  insertJob: async (q: Queryable, j: { workspaceId: string; postId: string; variantId: string; accountId: string; platform: string; status: "pending" | "scheduled"; runAt: Date; userId: string }) =>
-    (await q.query<JobRow>(
-      `INSERT INTO publishing_jobs (workspace_id, post_id, variant_id, social_account_id, platform, status, next_attempt_at, created_by, idempotency_key)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8, 'pub:' || gen_random_uuid()::text) RETURNING ${ALL}`,
-      [j.workspaceId, j.postId, j.variantId, j.accountId, j.platform, j.status, j.runAt.toISOString(), j.userId])).rows[0]!,
+  /**
+   * One job per destination plus its first event and its outbox row, for all destinations in ONE statement
+   * (was 3 statements per destination; each is a Worker -> database round trip). Rows come back in input order.
+   */
+  insertJobs: async (q: Queryable, j: { workspaceId: string; postId: string; variants: { id: string; accountId: string; platform: string }[]; status: "pending" | "scheduled"; runAt: Date; userId: string; reason: string }) => {
+    const rows = (await q.query<JobRow>(
+      `WITH input AS (
+         SELECT * FROM unnest($3::uuid[], $4::uuid[], $5::text[]) AS i(variant_id, social_account_id, platform)
+       ),
+       job AS (
+         INSERT INTO publishing_jobs (workspace_id, post_id, variant_id, social_account_id, platform, status, next_attempt_at, created_by, idempotency_key)
+         SELECT $1, $2, i.variant_id, i.social_account_id, i.platform, $6, $7, $8, 'pub:' || gen_random_uuid()::text
+         FROM input i
+         RETURNING ${ALL}
+       ),
+       ev AS (
+         INSERT INTO publishing_events (job_id, workspace_id, from_status, to_status, reason, actor_id)
+         SELECT id, workspace_id, NULL, status, $9, $8 FROM job
+       ),
+       ob AS (
+         INSERT INTO outbox_events (workspace_id, type, aggregate_id, available_at)
+         SELECT workspace_id, 'publish_job', id, $7 FROM job
+       )
+       SELECT * FROM job`,
+      [j.workspaceId, j.postId, j.variants.map((v) => v.id), j.variants.map((v) => v.accountId), j.variants.map((v) => v.platform), j.status, j.runAt.toISOString(), j.userId, j.reason])).rows;
+    const order = new Map(j.variants.map((v, i) => [v.id, i]));
+    return rows.sort((a, b) => order.get(a.variant_id)! - order.get(b.variant_id)!);
+  },
   /**
    * Variants that must NOT get a new job from `publish`: live ones (also enforced by a unique index) and failed ones, which
    * must go through `retry` so history is kept and an 'unconfirmed' failure can warn about a possible duplicate.

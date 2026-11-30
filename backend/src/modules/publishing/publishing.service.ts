@@ -57,19 +57,22 @@ export function createPublishingService(deps: { db: Db; workspaces: WorkspaceSer
           if (clash.length) throw new AppError(409, "SCHEDULE_CONFLICT", `Another post is scheduled on the same account within ${CONFLICT_WINDOW_MIN} minutes`, { conflicts: clash.map((c) => ({ jobId: c.id, postId: c.post_id, accountId: c.social_account_id, at: c.next_attempt_at })) });
         }
         const runAt = sched?.at ?? now;
-        const jobs = [];
-        for (const v of targets) {
-          let job;
-          try {
-            job = await repo.insertJob(q, { workspaceId, postId, variantId: v.id, accountId: v.social_account_id, platform: v.platform, status: sched ? "scheduled" : "pending", runAt, userId: a.id });
-          } catch (e) {
-            if ((e as { code?: string }).code === "23505") throw new AppError(409, "ALREADY_SUBMITTED", "A publication for this destination already exists"); // lost a race
-            throw e;
-          }
-          await repo.event(q, { jobId: job.id, workspaceId, from: null, to: sched ? "scheduled" : "pending", reason: sched ? `scheduled for ${runAt.toISOString()}` : "publish requested", actorId: a.id });
-          await repo.enqueueOutbox(q, workspaceId, job.id, runAt);   // the relay only releases it when it is due
-          jobs.push(view(job));
+        let inserted;
+        try {
+          inserted = await repo.insertJobs(q, {
+            workspaceId,
+            postId,
+            variants: targets.map((v) => ({ id: v.id, accountId: v.social_account_id, platform: v.platform })),
+            status: sched ? "scheduled" : "pending",
+            runAt,   // the outbox row is released only when it is due
+            userId: a.id,
+            reason: sched ? `scheduled for ${runAt.toISOString()}` : "publish requested",
+          });
+        } catch (e) {
+          if ((e as { code?: string }).code === "23505") throw new AppError(409, "ALREADY_SUBMITTED", "A publication for this destination already exists"); // lost a race
+          throw e;
         }
+        const jobs = inserted.map(view);
         await repo.markPostSubmitted(q, workspaceId, postId);
         if (sched) await repo.upsertSchedule(q, { workspaceId, postId, at: sched.at, timezone: sched.timezone, userId: a.id });
         await auditRepository.record(q, { workspaceId, actorId: a.id, action: sched ? "post.scheduled" : "post.publish_requested", entityType: "post", entityId: postId, metadata: { jobs: jobs.length }, ...(a.requestId ? { requestId: a.requestId } : {}) });
