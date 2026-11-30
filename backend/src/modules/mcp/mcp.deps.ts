@@ -9,4 +9,4 @@ import type { PublishingService } from "../publishing/publishing.service.js";
 import type { WorkspaceService } from "../workspaces/workspace.service.js";
 
 /** The application services MCP delegates to. No business logic lives in the MCP layer: same services, same rules as REST. */
-export interface McpDeps { db: Db; log: Logger; workspaces: WorkspaceService; accounts: AccountService; content: ContentService; analytics: AnalyticsService; billing: BillingService; billingPayments: BillingPayments; publishing: PublishingService; /** HMAC key for publish confirmation codes. */ confirmSecret: string }
+export interface McpDeps { db: Db; log: Logger; workspaces: WorkspaceService; accounts: AccountService; content: ContentService; analytics: AnalyticsService; billing: BillingService; billingPayments: BillingPayments; publishing: PublishingService; /** HMAC key for publish confirmation codes. */ confirmSecret: string; /** Runs work after the response (Workers waitUntil); absent in tests, where it is awaited. */ defer?: (p: Promise<unknown>) => void }

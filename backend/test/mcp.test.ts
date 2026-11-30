@@ -113,6 +113,24 @@ describe("MCP core (tools, resources, prompts) over the real SDK", async () => {
     expect((await call(c, "get_engagement_trends", { metric: "nope" })).data.error.message).toMatch(/Unknown metric/);
   });
 
+  it("membership is decided before the plan, even though both are checked at once", async () => {
+    const a = await world(t, ["x"]), b = await world(t, ["x"]);
+    const { AppError } = await import("../src/shared/errors/errors.js");
+    // A plan without MCP access, for every workspace.
+    const denyAll = { ...t.deps.billing, enforce: async () => { throw new AppError(402, "PLAN_LIMIT_REACHED", "no mcp"); } };
+    const connectDenied = async (p: Principal) => {
+      const handler = createMcpHandler(() => buildMcpServer({ ...deps(), billing: denyAll }, p));
+      const c = new Client({ name: "test", version: "1" }, { versionNegotiation: { mode: "auto" } });
+      await c.connect(new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), { fetch: (u, i) => handler.fetch(new Request(u, i)) }));
+      clients.push(c);
+      return c;
+    };
+    const stranger = await connectDenied(principal(b.owner));
+    expect((await call(stranger, "get_analytics_overview", { workspaceId: a.ws })).data.error.code).toBe("NOT_FOUND");
+    const member = await connectDenied(principal(a.owner));
+    expect((await call(member, "get_analytics_overview", { workspaceId: a.ws })).data.error.code).toBe("PLAN_LIMIT_REACHED");
+  });
+
   it("workspace is never trusted: strangers get NOT_FOUND, bound tokens cannot cross workspaces, scopes are enforced, multi-workspace needs an id", async () => {
     const a = await world(t, ["x"]), b = await world(t, ["x"]);
     await upgrade(a.ws); await upgrade(b.ws);

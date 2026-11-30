@@ -17,15 +17,27 @@ export async function guard(deps: McpDeps, p: Principal, scope: string, workspac
     if (mine.length !== 1) throw new AppError(400, "WORKSPACE_REQUIRED", mine.length ? "You belong to several workspaces: pass workspaceId" : "You do not belong to any workspace");
     ws = mine[0]!.workspace_id;
   }
-  await deps.workspaces.authorize(p.userId, ws, "workspace:read");                      // 404 for non-members
-  if (gated) await deps.billing.enforce(ws, "mcp_access");                              // 402 PLAN_LIMIT_REACHED on plans without MCP
+  // Both checks run at once (one database round trip instead of two), but membership is decided first:
+  // a non-member gets the 404 even if the plan check also failed, so another tenant's plan is never revealed.
+  const [member, plan] = await Promise.allSettled([
+    deps.workspaces.authorize(p.userId, ws, "workspace:read"),                          // 404 for non-members
+    gated ? deps.billing.enforce(ws, "mcp_access") : Promise.resolve(null),             // 402 PLAN_LIMIT_REACHED on plans without MCP
+  ]);
+  if (member.status === "rejected") throw member.reason;
+  if (plan.status === "rejected") throw plan.reason;
   return { principal: p, actor: { id: p.userId, email: p.email }, workspaceId: ws, deps };
 }
 
 /** Metadata only: never arguments or results (they can contain third-party text and business data). */
 export async function auditCall(deps: McpDeps, p: Principal, kind: string, name: string, workspaceId: string | null, outcome: string) {
-  await auditRepository.record(deps.db, { workspaceId, actorId: p.userId, action: `mcp.${kind}`, entityType: "mcp", entityId: name, metadata: { outcome, ...(p.clientId ? { clientId: p.clientId } : {}) } })
+  const write = auditRepository.record(deps.db, { workspaceId, actorId: p.userId, action: `mcp.${kind}`, entityType: "mcp", entityId: name, metadata: { outcome, ...(p.clientId ? { clientId: p.clientId } : {}) } })
     .catch((err) => deps.log.warn({ err }, "mcp audit failed"));
+  // Off the response path when the runtime can finish it after responding: one round trip less per call.
+  if (deps.defer) {
+    deps.defer(write);
+    return;
+  }
+  await write;
 }
 
 export function toErrorResult(deps: McpDeps, e: unknown) {

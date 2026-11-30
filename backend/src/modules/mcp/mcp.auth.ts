@@ -45,7 +45,7 @@ export class OAuthError extends AppError {
 
 export interface AuthorizeQuery { client_id?: string | undefined; redirect_uri?: string | undefined; response_type?: string | undefined; code_challenge?: string | undefined; code_challenge_method?: string | undefined; scope?: string | undefined }
 
-export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
+export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService; defer?: ((p: Promise<unknown>) => void) | undefined }) {
   const { db, workspaces } = deps;
   const audit = (a: { id: string; requestId?: string | undefined }, workspaceId: string, action: string, entityId: string, metadata: Record<string, unknown> = {}) =>
     auditRepository.record(db, { workspaceId, actorId: a.id, action, entityType: "mcp_grant", entityId, metadata, ...(a.requestId ? { requestId: a.requestId } : {}) });
@@ -77,7 +77,13 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
            FROM mcp_access_tokens t JOIN mcp_grants g ON g.id = t.grant_id JOIN "user" u ON u.id = g.user_id
           WHERE t.token_hash = $1 AND t.expires_at > now() AND g.expires_at > now() AND g.revoked_at IS NULL`, [sha256(token)])).rows[0];
       if (!r) return null;
-      await db.query("UPDATE mcp_grants SET last_used_at = now() WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')", [r.grant_id]).catch(() => {});
+      const touch = db.query("UPDATE mcp_grants SET last_used_at = now() WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')", [r.grant_id]).catch(() => {});
+      // Bookkeeping only: after the response when possible (one round trip less per MCP call).
+      if (deps.defer) {
+        deps.defer(touch);
+      } else {
+        await touch;
+      }
       return { userId: r.user_id, email: r.email, scopes: r.scopes, workspaceId: r.workspace_id, clientId: r.grant_id, expiresAt: Math.floor(Number(r.exp)) };
     },
 
