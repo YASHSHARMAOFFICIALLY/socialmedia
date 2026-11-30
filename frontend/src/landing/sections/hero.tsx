@@ -51,9 +51,13 @@ export function Hero() {
 
         <div className={`${gutter} relative pt-32 pb-72 text-center sm:pt-32 sm:pb-[26rem]`}>
           <h1 id="hero-title" className="text-white">
+            {/* The slogan has no search words; this names the product and category for search and screen readers. */}
+            <span className="sr-only">{hero.srLead}</span>
             {hero.lines.map((line, i) => (
-              <span
-                key={line}
+              <Fragment key={line}>
+                {/* A space between the block lines, or the page text reads "platform.All". */}
+                {i > 0 && " "}
+                <span
                 className={
                   i === 0
                     ? "block font-sans text-[clamp(1.8rem,1rem+4vw,4.5rem)] leading-[1.02] font-bold tracking-[-0.04em]"
@@ -68,7 +72,8 @@ export function Hero() {
                     </span>
                   </Fragment>
                 ))}
-              </span>
+                </span>
+              </Fragment>
             ))}
           </h1>
           {/* 24px from sm up counts as large text for WCAG (3:1), so the sky behind it needs less blue. */}

@@ -24,6 +24,8 @@ export const platforms = [
 export const hero = {
   // Line 1 in bold sans, line 2 in italic serif (TapMac's pairing). Words rise in one by one.
   lines: ["One post. Every platform.", "All under control."],
+  // Hidden start of the h1, so the main heading names the product and what it is.
+  srLead: "PostRally, the social media scheduler: ",
   body: "A social media scheduler for 11 networks. Write once, tailor it for each one, schedule it and see how it did.",
   signup: "Get started for free",
   primary: { label: "Explore the product", href: "#what" },

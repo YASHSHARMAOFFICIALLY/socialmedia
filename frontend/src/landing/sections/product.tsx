@@ -11,7 +11,7 @@ export function Product() {
   return (
     <Section id={product.id} className="border-t border-line">
       <h2 id={`${product.id}-title`} className="sr-only">
-        Product
+        Content calendar and social media analytics
       </h2>
       <div className="space-y-24 sm:space-y-32">
         <Split eyebrow={calendar.eyebrow} title={calendar.title} accent={calendar.titleAccent} body={calendar.body}>
