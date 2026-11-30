@@ -2,6 +2,7 @@
 // One page (one tab) at a time. Prints a table and writes JSON next to this file (cwv-results.json).
 // Usage: node scripts/perf/cwv-lab.mjs [path ...]
 //   BASE=https://postrally.app (default) | http://localhost:3000   RUNS=3 (median of runs)   TAP=1 (measure INP)
+//   BLOCK=regex   aborts matching requests (attribution: rerun with one script blocked, compare blocking time)
 import { chromium, devices } from "playwright";
 import { writeFileSync } from "node:fs";
 
@@ -62,6 +63,10 @@ async function measureOnce(browser, path) {
   await cdp.send("Network.emulateNetworkConditions", NETWORK);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.addInitScript(OBSERVERS);
+  if (process.env.BLOCK) {
+    const blocked = new RegExp(process.env.BLOCK);
+    await page.route((url) => blocked.test(url.href), (route) => route.abort());
+  }
 
   const bytes = { script: 0, document: 0, font: 0, image: 0, stylesheet: 0, other: 0 };
   const thirdParty = new Set();
