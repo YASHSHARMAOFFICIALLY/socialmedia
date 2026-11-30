@@ -141,7 +141,9 @@ export function createApp({ cfg, log, db, auth, workspaces, accounts, content, p
   // same-origin, not helmet's no-referrer: with no-referrer Chrome posts `Origin: null` from our own consent/approval forms and originGuard rejects them.
   app.use(helmet({ referrerPolicy: { policy: "same-origin" } }));
   app.use(noStore);
-  app.use(cors({ origin: cfg.CORS_ORIGINS, credentials: true }));
+  // maxAge: without it Chrome re-sends the preflight every 5 s, one extra 0.4-0.8 s round trip per POST.
+  // 7200 s is Chrome's cap.
+  app.use(cors({ origin: cfg.CORS_ORIGINS, credentials: true, maxAge: 7200 }));
   app.use(originGuard(cfg.CORS_ORIGINS, cfg.BETTER_AUTH_URL ? new URL(cfg.BETTER_AUTH_URL).origin : undefined));
   // Better Auth parses its own body, so it must be mounted before express.json.
   app.all("/api/auth/*splat", toNodeHandler(auth));
