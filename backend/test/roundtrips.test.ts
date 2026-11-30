@@ -72,4 +72,12 @@ describe("round trips", async () => {
        FROM publishing_jobs WHERE workspace_id = $1`, [w.ws]);
     expect(jobs.rows[0]).toEqual({ n: 2, events: 2, outbox: 2 });
   });
+
+  it("metric definitions are read once, not on every analytics request", async () => {
+    const w = await world(t, ["x"]);
+    const metrics = () => w.owner.agent.get(`/workspaces/${w.ws}/analytics/metrics`);
+    await metrics();
+    const sql = await statementsFor(metrics);
+    expect(sql.filter((s) => s.includes("FROM metric_definitions"))).toEqual([]);
+  });
 });
