@@ -1,12 +1,10 @@
 import { Fragment } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { hero } from "../content";
 import { gutter } from "../components/layout";
 import { NetworkColumns, NetworkRow } from "../components/network-row";
 import { SkyLife } from "../components/sky-life";
 import { ComposerDemoSlot } from "../stageshow/composer-demo-slot";
-import hills from "../../../public/hero-hills.jpg";
 
 // TapMac/Ribbon-style hero: the hills photo (imageory.in, clouds and wildflowers) settling in
 // slowly, with a soft oval of clear sky in the photo's own blue behind the text only, so white text
@@ -20,12 +18,13 @@ import hills from "../../../public/hero-hills.jpg";
 // Storyboard (ms after load):
 //    0  photo starts settling (scale 1.06 to 1 over 2.4s)
 //    0  headline words rise, one every 35ms
-//  400  body copy rises
+//  400  body copy rises (position only: it is the phone LCP element, so it is visible from first paint)
 //  520  button rises
 //  640  composer screen rises
 //    0  birds glide past every 46s (sky-life.tsx)
 //  900  network icons land, one every 55ms (network-row.tsx)
-// Words start at once, 35ms apart: the last headline word is the LCP element, so this delay is LCP time.
+// Words start at once, 35ms apart. LCP is the body copy on phones and the photo on desktop
+// (Playwright lab, 2026-11-30), so neither may start invisible.
 const TIMING = { firstWord: 0, wordStagger: 35, body: 400, cta: 520, screen: 640 } as const;
 
 export function Hero() {
@@ -33,11 +32,19 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="hero-title" className="relative overflow-x-clip">
       <div className="relative overflow-hidden bg-[#1d66cd]">
-        <Image
-          src={hills}
-          alt=""
-          priority
+        {/* Pre-built WebP files (public/hero, from hero-hills.jpg with cwebp -q 75), not next/image:
+            on Workers /_next/image ran the Cloudflare Images transform on every request, 1.0-1.3 s
+            before the desktop LCP could paint. The source is 1279px wide, so nothing larger exists.
+            Regenerate: cwebp -q 75 -resize <w> 0 public/hero-hills.jpg -o public/hero/hills-<w>.webp */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- static files, see above */}
+        <img
+          src="/hero/hills-1279.webp"
+          srcSet="/hero/hills-640.webp 640w, /hero/hills-960.webp 960w, /hero/hills-1279.webp 1279w"
           sizes="100vw"
+          width={1279}
+          height={720}
+          alt=""
+          fetchPriority="high"
           className="hero-photo absolute inset-0 size-full object-cover object-bottom"
         />
         {/* Clear blue in the photo's own sky colour behind the text only; the clouds frame it. */}
@@ -77,7 +84,7 @@ export function Hero() {
             ))}
           </h1>
           {/* 24px from sm up counts as large text for WCAG (3:1), so the sky behind it needs less blue. */}
-          <p className="hero-in mx-auto mt-6 max-w-3xl text-xl leading-snug font-medium text-balance text-white sm:text-2xl" style={{ animationDelay: `${TIMING.body}ms` }}>
+          <p className="hero-rise mx-auto mt-6 max-w-3xl text-xl leading-snug font-medium text-balance text-white sm:text-2xl" style={{ animationDelay: `${TIMING.body}ms` }}>
             {hero.body}
           </p>
           <div className="hero-in mt-9 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: `${TIMING.cta}ms` }}>

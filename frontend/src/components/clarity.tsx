@@ -1,18 +1,18 @@
 "use client";
 
-import Clarity from "@microsoft/clarity";
-import { useEffect } from "react";
+import { onAfterLoad } from "@/lib/after-load";
 
 const projectId = "zf6jqmmwh2";
-let started = false;
 
-// Microsoft Clarity session analytics. Mount-only: starts once in the browser (the flag keeps React
-// StrictMode's double mount in dev from starting it twice) and renders nothing.
+// Microsoft Clarity session analytics. Starts once, in the browser, after the page has loaded and
+// gone idle; the library is its own chunk, so it is not in the first-load JS either.
+// Module scope runs once per page load, so StrictMode's double mount can't start it twice.
+if (typeof window !== "undefined") {
+  onAfterLoad(() => {
+    void import("@microsoft/clarity").then((m) => m.default.init(projectId));
+  });
+}
+
 export function ClarityAnalytics() {
-  useEffect(() => {
-    if (started) return;
-    started = true;
-    Clarity.init(projectId);
-  }, []);
   return null;
 }

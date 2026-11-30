@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { safeNext } from "@/lib/safe-next";
-import { signOut, useSignedInUser } from "@/lib/session";
+import { markSignedIn, signOut, useSignedInUser } from "@/lib/session";
 import { apiUrl } from "@/lib/site";
 import { LogoMark } from "../sections/site-header";
 
@@ -108,6 +108,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (!res.ok) return setError(message(res.status, mode, res.data?.code));
       // Sign-up with required email verification returns no session: tell them to check the inbox.
       if (signup && !res.data?.token) return setNotice("Check your inbox and open the link we sent to finish signing up.");
+      markSignedIn();
       window.location.assign(afterAuthUrl());   // may be the API origin (MCP authorize), so not router.push
     } catch {
       setError(NETWORK_ERROR);
@@ -132,6 +133,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (!res.ok || !res.data?.url) {
         return setError(`${PROVIDER_NAME[provider]} sign-in isn't available right now. Use your email or username instead.`);
       }
+      markSignedIn();   // a failed or cancelled consent clears it on the next session check
       window.location.assign(res.data.url);
     } catch {
       setError(NETWORK_ERROR);
