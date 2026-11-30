@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { askAi, footer, nav, productName } from "../content";
 import { channels, comparisons, integrations } from "../seo-pages";
+import { guides } from "../guides";
 import { gutter } from "../components/layout";
 import { LogoMark } from "./site-header";
 import { BrandGlyph as Glyph } from "../components/brand-glyph";
@@ -160,7 +161,14 @@ export function SiteFooter() {
 
           {/* Ribbon's GUIDES column: every guide page by its search title. "Use it from" opens the
               products' own sites, so this is where those pages get their internal links. */}
-          <Column title="Guides" id="guides">
+          <Column title="Guides" id="guides" href="/guides">
+            {guides.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/guides/${g.slug}`} className={linkClass}>
+                  {g.name}
+                </Link>
+              </li>
+            ))}
             {integrations.map((p) => (
               <li key={p.slug}>
                 <Link href={`/integrations/${p.slug}`} className={linkClass}>

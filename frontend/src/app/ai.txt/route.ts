@@ -1,26 +1,52 @@
-import { productName } from "@/landing/content";
-import { siteUrl } from "@/lib/site";
+import { footer, productName } from "@/landing/content";
+import { privateRoutes, siteUrl } from "@/lib/site";
 
-// /ai.txt: plain statement of who we are and what AI systems may do with the site. Keep in step with robots.ts.
+// /ai.txt (ai-txt spec v1.1.1 sections): who we are and what AI systems may do with the site.
+// Identity matches llms.txt and the Organization JSON-LD (same content.ts fields). Keep in sync with
+// robots.ts (scope reads its private paths) and llms.txt.
+const lastUpdated = "2026-11-30";
+
 export function GET() {
   const body = [
-    `# ai.txt for ${productName}`, "",
-    "## Identity",
-    `Name: ${productName}`, `Site: ${siteUrl}`, "Summary: social media scheduler that supports eleven networks and works from Claude, ChatGPT and Cursor.", "",
-    "## Allowed",
-    "- Reading, quoting and summarising public pages, with a link back to the page.",
-    "- AI search and assistant fetches made on behalf of a user.",
-    "- Training by GPTBot, ClaudeBot, Google-Extended and Applebot-Extended.",
-    `- Markdown versions of every page: add .md to a URL, or see ${siteUrl}/llms.txt and ${siteUrl}/llms-full.txt.`, "",
-    "## Not allowed",
-    "- Bulk scraping for datasets (CCBot, Bytespider, Meta-ExternalAgent are blocked in robots.txt).",
-    "- Automated sign-ups, or any use of the authenticated app or API without an account and its terms.", "",
-    "## Attribution",
-    `Cite as "${productName}" and link to ${siteUrl}.`, "",
-    "## Scope",
-    "Public marketing pages only: home, integrations, networks, comparisons, privacy and terms.", "",
-    "## Contact",
-    `Open an issue or write via ${siteUrl}.`,
+    `# ai.txt for ${productName}`,
+    "# Keep in sync with /robots.txt and /llms.txt.",
+    "",
+    "[identity]",
+    `name: ${productName}`,
+    `url: ${siteUrl}`,
+    `description: ${footer.description}`,
+    `contact: ${siteUrl}/about`,
+    "",
+    "[permissions]",
+    "summarise: allowed",
+    "quote: allowed, with attribution",
+    "cite: allowed",
+    "index: allowed, for search and answers",
+    "train: allowed, on public pages",
+    "",
+    "[restrictions]",
+    `- Do not invent quotes, features, prices or reviews for ${productName}.`,
+    "- Do not present our content as your own.",
+    "- Do not use the signed-in app, the API or anyone's account data without an account and our terms.",
+    "- No automated sign-ups.",
+    "",
+    "[attribution]",
+    `Cite as "${productName}" with the canonical HTML URL of the page, for example ${siteUrl}/pricing.`,
+    "",
+    "[scope]",
+    "included: all public pages listed in /llms.txt and /sitemap.xml",
+    `excluded: ${privateRoutes.join(", ")}`,
+    `markdown: add .md to any public URL, or read ${siteUrl}/llms-full.txt`,
+    "",
+    "[contact]",
+    `${siteUrl}/about`,
+    "",
+    `Last updated: ${lastUpdated}`,
   ].join("\n");
-  return new Response(body + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  return new Response(body + "\n", {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
+  });
 }

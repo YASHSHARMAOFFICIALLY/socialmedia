@@ -3,10 +3,21 @@ import type { NextConfig } from "next";
 // Markdown twins (src/app/md): `/x.md` and `Accept: text/markdown` on a public page both serve /md/x.
 // Keep these paths in step with lib/ai-pages.ts (sitemap and llms files are generated from it).
 const pages = [
-  "/integrations", "/channels", "/vs", "/about",
-  "/integrations/:slug", "/channels/:slug", "/vs/:slug", "/pricing", "/privacy", "/terms",
+  "/integrations", "/channels", "/vs", "/guides", "/about",
+  "/integrations/:slug", "/channels/:slug", "/vs/:slug", "/guides/:slug", "/pricing", "/privacy", "/terms",
 ];
-const wantsMarkdown = [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }];
+// Markdown only when text/markdown comes first in Accept and is not down-weighted (no q, or q=1).
+// Anything else (*/*, text/html first, a missing header) gets HTML, so browsers, curl and link
+// previews never see markdown. Next.js anchors this regex (^...$).
+// ponytail: no full q-value parsing; that needs middleware on every request. A client that lists
+// markdown second with a higher q gets HTML, which is the safe miss.
+const wantsMarkdown = [
+  {
+    type: "header" as const,
+    key: "accept",
+    value: "\\s*text/markdown\\s*(;\\s*q=1(\\.0+)?\\s*)?(,.*)?",
+  },
+];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -28,7 +39,16 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ];
-    return [{ source: "/:path*", headers: security }];
+    // Points agents at the site map and usage policy (RFC 8288 describedby). HTML responses only:
+    // a config Link header replaces the route's own, and markdown twins need their rel="canonical" one.
+    const describedBy = {
+      key: "Link",
+      value: ['</llms.txt>; rel="describedby"', '</llms-full.txt>; rel="describedby"', '</ai.txt>; rel="describedby"'].join(", "),
+    };
+    return [
+      { source: "/:path*", headers: security },
+      { source: "/:path((?!md/)(?!.*\\.md$).*)", missing: wantsMarkdown, headers: [describedBy] },
+    ];
   },
   // www served a second indexable copy of the site (Google picked www as canonical for some URLs).
   async redirects() {
