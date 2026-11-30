@@ -80,4 +80,14 @@ describe("round trips", async () => {
     const sql = await statementsFor(metrics);
     expect(sql.filter((s) => s.includes("FROM metric_definitions"))).toEqual([]);
   });
+
+  it("rescheduling several destinations writes their events and outbox rows in one statement each", async () => {
+    const w = await world(t, ["linkedin", "x"]);
+    const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    await w.owner.agent.post(`/workspaces/${w.ws}/posts/${w.post}/schedule`).set("Origin", ORIGIN).send({ scheduledAt: at(5) });
+    const sql = await statementsFor(() =>
+      w.owner.agent.put(`/workspaces/${w.ws}/posts/${w.post}/schedule`).set("Origin", ORIGIN).send({ scheduledAt: at(8) }));
+    expect(sql.filter((s) => s.includes("INSERT INTO publishing_events"))).toHaveLength(1);
+    expect(sql.filter((s) => s.includes("INSERT INTO outbox_events"))).toHaveLength(1);
+  });
 });

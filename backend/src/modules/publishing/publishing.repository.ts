@@ -49,6 +49,26 @@ export const publishingRepository = {
   markPostSubmitted: (q: Queryable, workspaceId: string, postId: string) => q.query("UPDATE posts SET status = 'submitted' WHERE workspace_id = $1 AND id = $2", [workspaceId, postId]),
   event: (q: Queryable, e: { jobId: string; workspaceId: string; from: JobStatus | null; to: JobStatus; reason?: string; actorId?: string }) =>
     q.query("INSERT INTO publishing_events (job_id, workspace_id, from_status, to_status, reason, actor_id) VALUES ($1,$2,$3,$4,$5,$6)", [e.jobId, e.workspaceId, e.from, e.to, e.reason ?? null, e.actorId ?? null]),
+  /** The same event for many jobs in one statement (one round trip instead of one per job). */
+  eventForJobs: async (q: Queryable, jobs: readonly { id: string; workspaceId: string }[], e: { from: JobStatus | null; to: JobStatus; reason: string; actorId?: string }) => {
+    if (jobs.length === 0) {
+      return;
+    }
+    await q.query(
+      `INSERT INTO publishing_events (job_id, workspace_id, from_status, to_status, reason, actor_id)
+       SELECT j.id, j.workspace_id, $3, $4, $5, $6 FROM unnest($1::uuid[], $2::uuid[]) AS j(id, workspace_id)`,
+      [jobs.map((j) => j.id), jobs.map((j) => j.workspaceId), e.from, e.to, e.reason, e.actorId ?? null]);
+  },
+  /** Outbox rows for many jobs in one statement. */
+  enqueueOutboxForJobs: async (q: Queryable, jobs: readonly { id: string; workspaceId: string }[], availableAt: Date) => {
+    if (jobs.length === 0) {
+      return;
+    }
+    await q.query(
+      `INSERT INTO outbox_events (workspace_id, type, aggregate_id, available_at)
+       SELECT j.workspace_id, 'publish_job', j.id, $3 FROM unnest($1::uuid[], $2::uuid[]) AS j(id, workspace_id)`,
+      [jobs.map((j) => j.id), jobs.map((j) => j.workspaceId), availableAt.toISOString()]);
+  },
   enqueueOutbox: (q: Queryable, workspaceId: string, jobId: string, availableAt: Date) =>
     q.query("INSERT INTO outbox_events (workspace_id, type, aggregate_id, available_at) VALUES ($1,'publish_job',$2,$3)", [workspaceId, jobId, availableAt.toISOString()]),
 
