@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { hero } from "../content";
+import { hero, signupLabel } from "../content";
 import { gutter } from "../components/layout";
-import { NetworkColumns, NetworkRow } from "../components/network-row";
+import { NetworkRow } from "../components/network-row";
 import { SkyLife } from "../components/sky-life";
 import { ComposerDemoSlot } from "../stageshow/composer-demo-slot";
 
@@ -10,8 +10,8 @@ import { ComposerDemoSlot } from "../stageshow/composer-demo-slot";
 // slowly, with a soft oval of clear sky in the photo's own blue behind the text only, so white text
 // reads (measured, see design.md) while the clouds still frame it.
 // A two-voice headline whose words rise in
-// one by one, and the eleven networks as app icons: two columns either side of the text on wide
-// screens, a row under the button on smaller ones.
+// one by one, and the eleven networks as one quiet row of app icons under the button (floating tags
+// outshouted the headline and had no room for Telegram).
 // The composer hangs over the bottom edge so the product is visible above the fold: an animated
 // stageshow demo (stageshow/composer-demo.tsx) that shows one post going out to three networks.
 //
@@ -43,7 +43,7 @@ export function Hero() {
           sizes="100vw"
           width={1279}
           height={720}
-          alt=""
+          alt="Rolling hills and wildflowers under a blue sky, the PostRally hero background"
           fetchPriority="high"
           className="hero-photo absolute inset-0 size-full object-cover object-bottom"
         />
@@ -54,9 +54,8 @@ export function Hero() {
         <div aria-hidden className="hero-clearing absolute inset-0" />
         <div aria-hidden className="hero-top-fade absolute inset-x-0 top-0 h-28" />
         <SkyLife />
-        <NetworkColumns />
 
-        <div className={`${gutter} relative pt-32 pb-72 text-center sm:pt-32 sm:pb-[26rem]`}>
+        <div className={`${gutter} relative pt-24 pb-52 text-center sm:pt-24 sm:pb-48`}>
           <h1 id="hero-title" className="text-white">
             {/* The slogan has no search words; this names the product and category for search and screen readers. */}
             <span className="sr-only">{hero.srLead}</span>
@@ -67,8 +66,8 @@ export function Hero() {
                 <span
                 className={
                   i === 0
-                    ? "block font-sans text-[clamp(1.8rem,1rem+4vw,4.5rem)] leading-[1.02] font-bold tracking-[-0.04em]"
-                    : "block font-heading text-[clamp(2.3rem,1.2rem+5.8vw,6rem)] leading-[1] italic"
+                    ? "block font-sans text-[clamp(1.8rem,1rem+3.6vw,4rem)] leading-[1.02] font-bold tracking-[-0.04em]"
+                    : "block font-heading text-[clamp(2.3rem,1.2rem+4.8vw,5rem)] leading-[1] italic"
                 }
               >
                 {line.split(" ").map((w, j) => (
@@ -84,16 +83,16 @@ export function Hero() {
             ))}
           </h1>
           {/* 24px from sm up counts as large text for WCAG (3:1), so the sky behind it needs less blue. */}
-          <p className="hero-rise mx-auto mt-6 max-w-3xl text-xl leading-snug font-medium text-balance text-white sm:text-2xl" style={{ animationDelay: `${TIMING.body}ms` }}>
-            {hero.body}
+          <p className="hero-rise mx-auto mt-5 max-w-4xl text-xl leading-snug font-medium text-balance text-white sm:text-2xl" style={{ animationDelay: `${TIMING.body}ms` }}>
+            {hero.category} {hero.body}
           </p>
-          <div className="hero-in mt-9 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: `${TIMING.cta}ms` }}>
+          <div className="hero-in mt-7 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: `${TIMING.cta}ms` }}>
             {/* The one solid action: sign-up is live. "See what it does" stays as the second, lighter choice. */}
             <Link
               href="/signup"
               className="inline-flex min-h-13 items-center rounded-full bg-ink px-7 text-base font-semibold text-white shadow-[0_12px_32px_rgb(4_40_90/0.35)] transition-transform duration-200 ease-out hover:-translate-y-0.5"
             >
-              {hero.signup}
+              {signupLabel}
             </Link>
             <a
               href={hero.primary.href}
@@ -111,7 +110,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div className={`${gutter} hero-in relative z-10 -mt-32 sm:-mt-40`} style={{ animationDelay: `${TIMING.screen}ms` }}>
+      <div className={`${gutter} hero-in relative z-10 -mt-48 sm:-mt-44`} style={{ animationDelay: `${TIMING.screen}ms` }}>
         <ComposerDemoSlot />
       </div>
     </section>

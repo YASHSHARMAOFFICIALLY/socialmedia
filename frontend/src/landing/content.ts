@@ -8,7 +8,7 @@ import { trialDays } from "./pricing";
 export const productName = "PostRally";
 
 export const nav = [
-  { label: "Product", href: "/#what" },
+  { label: "Product", href: "/#assistants" },
   { label: "Features", href: "/#more" },
   { label: "Integrations", href: "/#integrations" },
   { label: "Compare", href: "/#compare" },
@@ -26,15 +26,17 @@ export const hero = {
   lines: ["One post. Every platform.", "All under control."],
   // Hidden start of the h1, so the main heading names the product and what it is.
   srLead: "PostRally, the social media scheduler: ",
-  body: "A social media scheduler for 11 networks. Write once, tailor it for each one, schedule it and see how it did.",
-  signup: "Get started for free",
-  primary: { label: "Explore the product", href: "#what" },
+  // Visible category line right under the h1 (the slogan has no search words).
+  category: "Social media scheduler for Instagram, X, LinkedIn and 8 more networks.",
+  body: "Write once, tailor it for each network, schedule it and see how it did.",
+  primary: { label: "Explore the product", href: "#assistants" },
 } as const;
 
+// One label for every sign-up button (hero, header, closing), so the same action has one name.
+export const signupLabel = "Start free";
+
+// Only the markdown twin uses this now; the empty "workflow" heading on the page was cut.
 export const demo = {
-  id: "what",
-  title: "Your entire publishing workflow,",
-  titleAccent: "in one place.",
   body: "From first draft to performance report, without jumping between eleven apps.",
 } as const;
 
@@ -73,11 +75,11 @@ export const assistants = {
     prompts: [
       { ask: "Which posts did best last month?", tool: "get_top_posts", reply: "Your launch carousel on Instagram, then the hiring post on LinkedIn. Both went out on a Wednesday evening." },
       { ask: "Turn it into a thread for X", tool: "create_draft_post", reply: "Drafted a 4-post thread under 280 characters each. Saved as a draft, nothing is out yet." },
-      { ask: "Schedule it for Friday 10:00", tool: "prepare_publish", reply: "Preview ready: 3 posts on LinkedIn, X and Instagram, Fri 20 Nov at 10:00." },
+      { ask: "Schedule it for Friday 10:00", tool: "prepare_publish", reply: "Preview ready: 3 posts on LinkedIn, X and Instagram, Fri at 10:00." },
     ],
     code: "K7Q-4MX",
     confirm: "Confirm",
-    done: "Scheduled. 3 posts go out Fri 20 Nov at 10:00.",
+    done: "Scheduled. 3 posts go out Fri at 10:00.",
     again: "Same code again: nothing new posted. Asking twice never posts twice.",
   },
   heatmap: {
@@ -125,17 +127,18 @@ export const assistants = {
 // "Features": a dashboard-style bento (sections/more.tsx). The example data inside the cards lives there;
 // this list is what a screen reader gets instead of the pictures. Every item is a real PostRally feature.
 export const more = {
-  title: "The tools you'll appreciate",
-  titleAccent: "once you start using them.",
+  title: "Everything you need",
+  titleAccent: "once you're posting daily.",
+  // Same order as the cards: solo tools first, then team tools.
   features: [
     "Campaign results with CSV and PDF reports.",
     "A queue of what goes out next, per network.",
-    "Team approvals. Editing an approved post sends it back for review.",
-    "Connection health, with an alert before a network needs reconnecting.",
-    "Signed webhooks that retry, a CLI and a REST API.",
-    "Five workspace roles: Owner, Admin, Editor, Analyst, Viewer.",
     "A media library that checks each file against each network.",
     "Bulk scheduling from a CSV file.",
+    "Team approvals. Editing an approved post sends it back for review.",
+    "Signed webhooks that retry, a CLI and a REST API.",
+    "Five workspace roles: Owner, Admin, Editor, Analyst, Viewer.",
+    "Connection health, with an alert before a network needs reconnecting.",
     "Public numbers for competitors on X and YouTube.",
   ],
 } as const;
@@ -171,7 +174,6 @@ export const faq = {
 export const closing = {
   title: "More creating. Less posting admin.",
   body: "Spend your time on the content, not the posting.",
-  cta: "Create your account",
 } as const;
 
 export const footer = {
@@ -245,6 +247,9 @@ export const about = {
   },
   pricing: `There is a free plan, and every paid plan starts with a ${trialDays}-day free trial.`,
 } as const;
+
+// Home and /about copy (hero, FAQ, about). Change it when that copy changes; it is their sitemap lastmod.
+export const siteUpdated = "2 December 2026";
 
 // Shown on /privacy and /terms, and used as their sitemap lastmod. Change it when either page changes.
 export const legalUpdated = "16 November 2026";

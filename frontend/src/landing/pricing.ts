@@ -11,6 +11,9 @@ export type Interval = "month" | "year";
 
 export const trialDays = 7;
 
+// /pricing content (plans, prices, FAQ, page copy). Change it with the prices; it is the sitemap lastmod.
+export const pricingUpdated = "2 December 2026";
+
 export const currency: Record<Region, { code: "INR" | "USD"; locale: string; label: string }> = {
   india: { code: "INR", locale: "en-IN", label: "India" },
   intl: { code: "USD", locale: "en-US", label: "Outside India" },
@@ -135,4 +138,11 @@ const priceFormatters: Record<Region, Intl.NumberFormat> = {
 /** "₹2,499" or "$39": Indian digit grouping for rupees, no decimals. */
 export function formatPrice(amount: number, region: Region): string {
   return priceFormatters[region].format(amount);
+}
+
+/** "Starter ₹999/month, Pro ₹2,499/month, Agency ₹6,999/month": static rupee prices for crawlers and AI answers. */
+export function indiaPaidPrices(): string {
+  const paid = plans.filter((plan) => plan.monthly.india > 0);
+  const parts = paid.map((plan) => `${plan.name} ${formatPrice(plan.monthly.india, "india")}/month`);
+  return parts.join(", ");
 }

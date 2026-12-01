@@ -29,7 +29,8 @@ function Column({
 }) {
   return (
     <nav id={id} aria-label={title} className="scroll-mt-28">
-      <h2 className="text-sm font-semibold text-ink">
+      {/* <p>, not <h2>: footer labels are not content sections, so they stay out of the heading outline. */}
+      <p className="text-sm font-semibold text-ink">
         {href ? (
           <Link href={href} className="underline-offset-4 hover:underline">
             {title}
@@ -37,7 +38,7 @@ function Column({
         ) : (
           title
         )}
-      </h2>
+      </p>
       <ul className={`mt-4 ${list ?? ""}`}>{children}</ul>
     </nav>
   );
@@ -64,7 +65,7 @@ export function SiteFooter() {
           </p>
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-ink">{askAi.title}</h2>
+          <p className="text-sm font-semibold text-ink">{askAi.title}</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {askAi.links.map((l) => (
               <li key={l.name}>

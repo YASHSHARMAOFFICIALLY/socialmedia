@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { signOut, useSignedInUser } from "@/lib/session";
+import { signupLabel } from "../content";
 
 const navLink =
   "inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium opacity-90 " +
@@ -24,7 +25,7 @@ export function HeaderAccount() {
           Log in
         </Link>
         <Link href="/signup" className={navCta}>
-          Get started
+          {signupLabel}
         </Link>
       </>
     );

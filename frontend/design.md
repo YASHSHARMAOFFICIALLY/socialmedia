@@ -9,10 +9,11 @@ RHYTHM 2, MOTION 2 (hero story plays once, page is calm).
 
 ## Hero: the story in one picture
 Full-bleed photo: green hills, wildflowers, big cloudy sky ("Wide Cinematic Surreal Landscape",
-imageory.in, public/hero-hills.jpg, 1279x720). White headline in the sky. The eleven networks sit in one
-row of white app-icon tiles under the button below 1280px; from 1280px up they are named tags (brand-colour
-icon + name) scattered left and right of the text in a zigzag, five each side (Telegram stays in the
-screen-reader list and the smaller-screen row), flying out of the composer screen on load.
+imageory.in, public/hero-hills.jpg, 1279x720). White headline in the sky, with the category line under it
+("Social media scheduler for Instagram, X, LinkedIn and 8 more networks."). The eleven networks sit in one
+quiet row of white app-icon tiles under the button at every width (2 Dec 2026: the scattered named tags
+outshouted the headline and left Telegram out). The hero is short enough that the top half of the composer
+shows above the fold at 1280x720.
 Birds glide across the top (sky-life.tsx).
 
 Readability (distribution.studio technique): the photo goes soft-focus behind the text (backdrop blur 18px in
@@ -61,13 +62,14 @@ The site has one theme: pure white, no dark mode (`dark:` only matches a `.dark`
   "FREE · V0.1.0 · 473 KB" line, used once).
 
 ## Below the hero
-Ribbon order: "What is PostRally?" (the composer screen hangs from the hero above it), then split text + screen sections,
+Hero (composer hangs from it), then the "Try it" bento, split text + screen sections,
 TapMac card grid, plain feature list, FAQ (title left, questions right), footer. Cards: white, hairline
 border, no shadow. Product screens are the only elements with a shadow.
 
 ## Motion
 Hero: planes fly once on load and billboards light as each lands, a few stars twinkle. Off with
 reduced motion (billboards show lit). Page: Lenis smooth scroll and hover colours only.
+Analytics demo totals stay blank until they have their value (a rolling 0 read as "no comments").
 
 ## Footer and search pages
 Postiz/Ribbon SEO footer, light: brand block with "Ask AI about PostRally" (ChatGPT, Claude, Perplexity,

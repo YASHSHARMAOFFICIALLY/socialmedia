@@ -130,6 +130,8 @@
     @apply font-sans;
     color-scheme: light;
     background-color: #ffffff;
+    /* In-page links (#pricing, #faq...) stop below the fixed header instead of under it. */
+    scroll-padding-top: 6rem;
   }
   body {
     @apply bg-background text-foreground;

@@ -8,6 +8,6 @@ import { isoDay } from "@/lib/seo";
 export default function sitemap(): MetadataRoute.Sitemap {
   return aiPages.map((p) => ({
     url: p.path === "/" ? siteUrl : `${siteUrl}${p.path}`,
-    lastModified: p.lastModified ? isoDay(p.lastModified) : undefined,
+    lastModified: isoDay(p.lastModified),
   }));
 }

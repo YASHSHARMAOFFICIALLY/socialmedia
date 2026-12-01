@@ -2,8 +2,9 @@ import Link from "next/link";
 import { pricingSection } from "../content";
 import { Heading, Section } from "../components/layout";
 import { PricingTable } from "../pricing-table";
+import { PlanPrices } from "../plan-prices";
 
-// The home page's pricing: the claim on the left, the one pricing card on the right (same card as /pricing,
+// The home page's pricing: the claim and all four plans (both currencies) on the left, the one pricing card on the right (same card as /pricing,
 // which also holds the pricing questions).
 export function Pricing() {
   const p = pricingSection;
@@ -18,6 +19,7 @@ export function Pricing() {
               {p.link}
             </Link>
           </p>
+          <PlanPrices className="mt-10" />
         </div>
         <PricingTable />
       </div>

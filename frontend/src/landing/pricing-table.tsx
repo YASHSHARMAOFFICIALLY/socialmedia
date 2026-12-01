@@ -8,7 +8,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { currency, formatPrice, plans, priceFor, trialDays, type Interval, type Plan, type Region } from "./pricing";
 
 // One pricing card (Ribbon-style) for the home page and /pricing: pick a plan in the segmented control,
-// see one big price, what you get, and one button. Pro is picked first. The region starts from the
+// see one big price, what you get, and one button. Starter monthly is picked first, the cheapest paid way in
+// (opening on Pro yearly showed the biggest number first; audit D-1). The region starts from the
 // visitor's timezone; Dodo still decides the real price from the billing country.
 
 const INDIA_ZONES = ["Asia/Kolkata", "Asia/Calcutta"];
@@ -53,13 +54,27 @@ function priceNote(plan: Plan, interval: Interval): string {
   return `Billed monthly after a ${trialDays}-day free trial`;
 }
 
-function BillingToggle({ value, onChange }: { value: Interval; onChange: (v: Interval) => void }) {
-  const options: { value: Interval; label: string }[] = [
-    { value: "month", label: "Monthly" },
-    { value: "year", label: "Yearly" },
-  ];
+const billingOptions: { value: Interval; label: string }[] = [
+  { value: "month", label: "Monthly" },
+  { value: "year", label: "Yearly" },
+];
+
+const regionOptions: { value: Region; label: string }[] = [
+  { value: "intl", label: "USD $" },
+  { value: "india", label: "India ₹" },
+];
+
+type ToggleProps<T extends string> = {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+};
+
+// Two-option segmented control, used for billing period and currency.
+function Toggle<T extends string>({ label, options, value, onChange }: ToggleProps<T>) {
   return (
-    <div role="group" aria-label="Billing period" className="inline-flex rounded-full bg-[#f1f1f3] p-1">
+    <div role="group" aria-label={label} className="inline-flex rounded-full bg-[#f1f1f3] p-1">
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -110,11 +125,10 @@ function Price({ plan, region, interval }: { plan: Plan; region: Region; interva
 export function PricingTable() {
   const guessed = useGuessedRegion();
   const [chosenRegion, setRegion] = useState<Region | null>(null);
-  const [interval, setBillingInterval] = useState<Interval>("year");
-  const [planKey, setPlanKey] = useState<Plan["key"]>("pro");
+  const [interval, setBillingInterval] = useState<Interval>("month");
+  const [planKey, setPlanKey] = useState<Plan["key"]>("starter");
 
   const region = chosenRegion ?? guessed;
-  const other: Region = region === "india" ? "intl" : "india";
   const plan = plans.find((p) => p.key === planKey) ?? plans[0];
   const cta = ctaFor(plan, interval);
 
@@ -125,7 +139,10 @@ export function PricingTable() {
           <h3 className="text-3xl font-semibold tracking-tight text-ink">{plan.name}</h3>
           <p className="mt-1 text-base text-muted">{plan.forWho}</p>
         </div>
-        <BillingToggle value={interval} onChange={setBillingInterval} />
+        <div className="flex flex-wrap gap-2">
+          <Toggle label="Currency" options={regionOptions} value={region} onChange={setRegion} />
+          <Toggle label="Billing period" options={billingOptions} value={interval} onChange={setBillingInterval} />
+        </div>
       </div>
 
       <Tabs value={planKey} onValueChange={(v) => setPlanKey(v as Plan["key"])} className="mt-6">
@@ -166,14 +183,7 @@ export function PricingTable() {
       </Link>
 
       <p className="mt-4 text-center text-sm text-muted">
-        Per workspace, not per person. Prices in {currency[region].code} for {regionName(region)}.{" "}
-        <button
-          type="button"
-          onClick={() => setRegion(other)}
-          className="inline-flex min-h-10 items-center font-medium text-ink underline underline-offset-4 hover:no-underline"
-        >
-          Show prices for {regionName(other)}
-        </button>
+        Per workspace, not per person. Prices in {currency[region].code} for {regionName(region)}.
       </p>
     </div>
   );

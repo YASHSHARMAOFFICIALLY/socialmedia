@@ -31,10 +31,11 @@ import { CampaignChart } from "./more-chart";
 // one feature with its own data in it. All names and numbers are example data for a placeholder
 // workspace; every behaviour shown (limits, roles, retries, events) is real PostRally behaviour.
 //
+// Solo-useful tools (queue, media checks, bulk) come before team admin: the launch audience is both.
 //   lg:  [ campaign: chart, 2/3           ][ up next        ]
-//        [ approvals      ][ connections   ][ alert          ]
+//        [ media checks   ][ bulk import   ][ approvals      ]
 //        [ webhooks + CLI log, 2/3         ][ team roles     ]
-//        [ media checks   ][ bulk import   ][ competitors    ]
+//        [ connections    ][ alert         ][ competitors    ]
 //
 // The frame is a picture (aria-hidden); screen readers get the feature list instead.
 export function More() {
@@ -55,13 +56,13 @@ export function More() {
       >
         <Campaign />
         <UpNext />
-        <Approvals />
-        <Connections />
-        <Alert />
-        <Webhooks />
-        <Team />
         <Media />
         <Bulk />
+        <Approvals />
+        <Webhooks />
+        <Team />
+        <Connections />
+        <Alert />
         <Competitors />
       </div>
     </Section>

@@ -3,7 +3,7 @@
 // Facts only from backend/docs/PROGRESS.md and the integration rule files. Compare and guide pages
 // come later; they are not linked until they exist.
 
-import { plans, trialDays } from "./pricing";
+import { plans, trialDays, formatPrice } from "./pricing";
 
 export type SeoPage = {
   slug: string;
@@ -208,6 +208,9 @@ export const approvalNote = `Public posting to ${pendingList} opens once each pl
 // change; say where the other tool is stronger. PostRally facts come from backend/docs/PROGRESS.md.
 export const comparedOn = "15 November 2026";
 
+// Integration, channel, compare and hub page copy: date it last changed. Their sitemap lastmod.
+export const seoPagesUpdated = "2 December 2026";
+
 export type ComparePage = {
   slug: string;
   name: string;
@@ -225,7 +228,11 @@ const postrallyNetworks = "Instagram, X, LinkedIn (personal), YouTube, Threads, 
 const postrallyAi = "Yes: remote MCP server for Claude, ChatGPT and Cursor, plus a CLI and REST API. Publishing needs a confirmation code.";
 // Built from pricing.ts so compare pages and FAQs can't drift from /pricing again.
 const paidPlans = plans.filter((plan) => plan.monthly.intl > 0);
-const paidPrices = paidPlans.map((plan) => `$${plan.monthly.intl} (${plan.name})`);
+// Rupees next to dollars in plain text: India buyers (and AI answers for them) look for ₹ prices.
+const paidPrices = paidPlans.map((plan) => {
+  const india = formatPrice(plan.monthly.india, "india");
+  return `$${plan.monthly.intl} or ${india} in India (${plan.name})`;
+});
 const priceSummary = `Free plan, then ${paidPrices.join(", ")} a month. ${trialDays}-day free trial on paid plans.`;
 const postrallyPrice = `Per workspace, not per person. ${priceSummary}`;
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { closing } from "../content";
+import { closing, signupLabel } from "../content";
 import { Section } from "../components/layout";
 
 // The page's last ask, before the FAQ's answers run out: one line, one honest note about pricing, one button.
@@ -15,7 +15,7 @@ export function Closing() {
           href="/signup"
           className="mt-9 inline-flex min-h-13 items-center rounded-full bg-ink px-7 text-base font-semibold text-white transition-colors hover:bg-ink/85"
         >
-          {closing.cta}
+          {signupLabel}
         </Link>
       </div>
     </Section>
