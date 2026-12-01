@@ -66,7 +66,7 @@
   --color-surface: #ffffff;
   --color-line: #e7e7ea; /* neutral, no warm tint: the page is pure white */
   --color-ink: #111113;
-  --color-muted: #5b5b62;
+  --color-muted: #5b5b62; /* landing: grey TEXT (text-muted). shadcn means a light background; see .app-theme */
   --color-signal: #e5531a;
   --color-signal-soft: #fdede5;
   --color-ok: #1d7a45;
@@ -136,4 +136,14 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Signed-in app (src/dashboard): shadcn components use bg-muted as a light surface (skeletons, panels),
+   but the landing's --color-muted is grey text. Inside the app, muted means what shadcn expects. */
+.app-theme {
+  --color-muted: var(--muted);
+  /* Buttons in ink, as on the landing: white on the orange brand is 3.76:1, under AA for button text.
+     Orange stays for small marks (design.md "signal"). */
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
 }

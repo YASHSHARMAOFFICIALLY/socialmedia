@@ -100,3 +100,13 @@ Don't use the stickers of real people or other studios' characters.
 ## Phone check (375px)
 Home, login, signup, integration, network and compare pages: no sideways scroll; tap targets
 at least 40px.
+
+## Signed-in app (/dashboard)
+Layout after Studio Admin (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsible shadcn sidebar
+(base-nova, so base-ui like the rest of the site, not Studio's Radix files), workspace switcher on top,
+thin header with the sidebar toggle. Same white page and Inter/Instrument Serif type as the landing.
+`.app-theme` (globals.css) gives shadcn its own meaning of `muted` (light surface, not the landing's grey
+text) and makes primary buttons ink: white on the orange brand is 3.76:1, under AA. Orange stays for small marks.
+Screens: Posts (read-only board: Drafts, In review, Scheduled, Published, 30 days either side of today)
+and Accounts (connect by OAuth or credentials, reconnect, two-step disconnect). The session cookie is on
+the API host, so the shell checks the session in the browser; signed-out visitors go to /login?next=.

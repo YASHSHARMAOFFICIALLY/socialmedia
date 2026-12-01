@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { useAfterLoad } from "@/lib/after-load";
 
 // Off for reduced motion, and on touch screens: Lenis leaves finger scrolling native by default
@@ -28,6 +29,8 @@ export function SmoothScroll() {
     () => true,
   );
   const afterLoad = useAfterLoad();
-  if (off || !afterLoad) return null;
+  // The dashboard scrolls inside its own panels (sidebar, columns); Lenis on the root would fight them.
+  const inApp = usePathname().startsWith("/dashboard");
+  if (off || !afterLoad || inApp) return null;
   return <ReactLenis root options={{ anchors: true }} />;
 }

@@ -16,7 +16,7 @@ type Mode = "login" | "signup";
 type Provider = "google" | "microsoft"; // Microsoft = Outlook, Hotmail, Live and work/school accounts
 const PROVIDER_NAME: Record<Provider, string> = { google: "Google", microsoft: "Microsoft" };
 const socialButton = "inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60";
-const AFTER_AUTH = "/"; // ponytail: no signed-in app in this frontend yet; send people home
+const AFTER_AUTH = "/dashboard";
 
 type AuthResponse = { code?: string; token?: string; url?: string };
 

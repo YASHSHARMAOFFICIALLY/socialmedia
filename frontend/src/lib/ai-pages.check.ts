@@ -12,6 +12,7 @@ const skip: Record<string, string> = {
   "/signup": "sign-up form, no content",
   "/accounts": "signed-in callback screen",
   "/admin": "admin only",
+  "/dashboard": "signed-in app",
 };
 
 const appDir = join(__dirname, "..", "app");
@@ -33,7 +34,9 @@ function matches(route: string, path: string): boolean {
 }
 
 const routes = pageRoutes(appDir).map((r) => (r === "/." ? "/" : r));
-const missing = routes.filter((route) => !(route in skip) && !aiPages.some((p) => matches(route, p.path)));
+// A skipped route skips everything under it too (/dashboard covers /dashboard/accounts).
+const skipped = (route: string) => Object.keys(skip).some((s) => route === s || route.startsWith(`${s}/`));
+const missing = routes.filter((route) => !skipped(route) && !aiPages.some((p) => matches(route, p.path)));
 assert.deepEqual(missing, [], `page routes with no markdown twin in ai-pages.ts: ${missing.join(", ")}`);
 
 const leaked = aiPages.filter((p) => Object.keys(skip).some((route) => p.path.startsWith(route)));

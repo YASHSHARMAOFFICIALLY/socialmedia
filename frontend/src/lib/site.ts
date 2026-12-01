@@ -8,4 +8,4 @@ export const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8799
 
 // Signed-in, admin and noindex paths. robots.txt disallows them for every crawler and ai.txt lists them
 // as out of scope. /md/ twins are noindex copies of public pages.
-export const privateRoutes = ["/md/", "/admin", "/accounts"];
+export const privateRoutes = ["/md/", "/admin", "/accounts", "/dashboard"];
