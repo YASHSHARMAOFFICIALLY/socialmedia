@@ -214,7 +214,7 @@ describe("remote MCP: /mcp endpoint, tokens, device flow", async () => {
       await t.db.query("INSERT INTO mcp_clients (client_id, name, redirect_uris) VALUES ($1,'Cursor',$3), ($2,'Cursor',$3)", [used, idle, [REDIRECT]]);
       const code = codeFrom((await approve(owner, used, ws)).text).searchParams.get("code")!;
       expect((await exchange(code, used)).status).toBe(200);
-      await t.db.query("UPDATE mcp_clients SET created_at = now() - interval '200 days' WHERE client_id = ANY($1)", [[used, idle]]);
+      await t.db.query("UPDATE mcp_clients SET last_used_at = now() - interval '200 days' WHERE client_id = ANY($1)", [[used, idle]]);
       await t.db.query("UPDATE mcp_grants SET created_at = now() - interval '200 days' WHERE client_id = $1", [used]);
       await createMcpAuth({ db: t.db, workspaces: undefined as never }).purge();
       expect((await t.db.query<{ client_id: string }>("SELECT client_id FROM mcp_clients WHERE client_id = ANY($1)", [[used, idle]])).rows.map((r) => r.client_id)).toEqual([used]);

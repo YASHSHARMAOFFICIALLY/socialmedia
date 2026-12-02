@@ -218,6 +218,7 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService; defe
         if (c.used || c.expired || c.client_id !== i.clientId || c.redirect_uri !== i.redirectUri || !pkceOk(i.codeVerifier, c.code_challenge)) return { err: "Invalid, expired or already used code" };
         const refresh = secret("dsr");
         const g = (await q.query<{ id: string }>("INSERT INTO mcp_grants (user_id, workspace_id, kind, name, scopes, refresh_hash, expires_at, client_id) VALUES ($1,$2,'oauth',$3,$4,$5, now() + make_interval(secs => $6), $7) RETURNING id", [c.user_id, c.workspace_id, c.name, c.scopes, sha256(refresh), DEVICE_GRANT_TTL_S, c.client_id])).rows[0]!;
+        await q.query("UPDATE mcp_clients SET last_used_at = now() WHERE client_id = $1", [c.client_id]);
         const access = await mintAccess(q, g.id, ACCESS_TTL_S);
         await auditRepository.record(q, { workspaceId: c.workspace_id, actorId: c.user_id, action: "mcp.grant.created", entityType: "mcp_grant", entityId: g.id, metadata: { kind: "oauth", scopes: c.scopes } });
         return { ok: { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: ACCESS_TTL_S, scope: c.scopes.join(" "), workspace_id: c.workspace_id } };
@@ -228,9 +229,10 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService; defe
 
     async purge() {
       await db.query("DELETE FROM mcp_auth_codes WHERE expires_at < now() - interval '1 day'");
-      // Hosts keep their client_id for good: a client is dropped only when it has no live grant and none made in the last 90 days
-      // (matching by name would let anyone keep, or lose, a client by registering the same name).
-      await db.query("DELETE FROM mcp_clients k WHERE k.created_at < now() - interval '90 days' AND NOT EXISTS (SELECT 1 FROM mcp_grants g WHERE g.client_id = k.client_id AND (g.created_at > now() - interval '90 days' OR (g.revoked_at IS NULL AND g.expires_at > now())))");
+      // Hosts keep their client_id for good: a client is dropped only when nothing was authorized through it for 90 days and it has no live grant.
+      // Grants made before grants recorded their client are matched by name, which can only keep a client longer.
+      await db.query(`DELETE FROM mcp_clients k WHERE k.last_used_at < now() - interval '90 days' AND NOT EXISTS (
+        SELECT 1 FROM mcp_grants g WHERE g.kind = 'oauth' AND g.revoked_at IS NULL AND g.expires_at > now() AND (g.client_id = k.client_id OR (g.client_id IS NULL AND g.name = k.name)))`);
       await db.query("DELETE FROM mcp_access_tokens WHERE expires_at < now() - interval '1 day'");
       await db.query("DELETE FROM mcp_device_codes WHERE expires_at < now() - interval '1 day'");
       await db.query("DELETE FROM mcp_grants WHERE (expires_at < now() - interval '30 days') OR (revoked_at < now() - interval '30 days')");
