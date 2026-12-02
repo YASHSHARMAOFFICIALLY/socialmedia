@@ -54,11 +54,22 @@ function oauthMessage(code: string) {
 }
 const noSubscribe = () => () => {};
 
-/** Absolute URL to land on after auth: ?next= when it is allowed (e.g. the MCP authorize flow), else home. */
+/** Where to land when there is no ?next=: the dashboard, or billing with the plan picked on /pricing. */
+function defaultLanding(params: URLSearchParams): string {
+  const plan = params.get("plan");
+  if (!plan) {
+    return AFTER_AUTH;
+  }
+  const query = new URLSearchParams({ plan, interval: params.get("interval") ?? "month" });
+  return `/dashboard/billing?${query}`;
+}
+
+/** Absolute URL to land on after auth: ?next= when it is allowed (e.g. the MCP authorize flow), else defaultLanding. */
 function afterAuthUrl(): string {
   const { origin, search } = window.location;
-  const next = new URLSearchParams(search).get("next");
-  return safeNext(next, origin, new URL(apiUrl).origin, `${origin}${AFTER_AUTH}`);
+  const params = new URLSearchParams(search);
+  const fallback = `${origin}${defaultLanding(params)}`;
+  return safeNext(params.get("next"), origin, new URL(apiUrl).origin, fallback);
 }
 const readOauthError = () => new URLSearchParams(window.location.search).get("error");
 

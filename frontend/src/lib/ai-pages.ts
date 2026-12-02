@@ -123,6 +123,7 @@ export const aiPages: AiPage[] = [
   { path: about.path, title: about.title, description: about.description, priority: 0.5, section: "Product", md: aboutMd, lastModified: siteUpdated },
   legal("/privacy", "Privacy Policy", `What ${productName} collects, why, who processes it and how to delete it.`),
   legal("/terms", "Terms of Service", `The terms for using ${productName}.`),
+  legal("/refunds", "Refund and Cancellation Policy", `How the trial, cancelling and refunds work on ${productName}.`),
 ];
 
 export const findAiPage = (path: string) => aiPages.find((p) => p.path === path);

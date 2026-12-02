@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BrandGlyph } from "@/landing/components/brand-glyph";
-import { useApi } from "./api";
+import { ApiError, send, useApi } from "./api";
+import { Button } from "@/components/ui/button";
 import { useWorkspaces } from "./workspace";
-import { buildBoard, columns, type CalendarData, type Card, type ReviewPost } from "./board";
+import { buildBoard, columns, type CalendarData, type Card, type ColumnKey, type ReviewPost } from "./board";
 import { EmptyState, ErrorState, LoadingRows } from "./states";
 
 // Posts board: Drafts, In review, Scheduled, Published (Studio Admin's kanban, read-only for now).
@@ -50,6 +51,7 @@ export function PostsBoard() {
   }
 
   const board = buildBoard(calendar.data, review.data);
+  const refresh = () => void calendar.mutate();
   const total = Object.values(board).reduce((n, cards) => n + cards.length, 0);
 
   return (
@@ -73,7 +75,15 @@ export function PostsBoard() {
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {columns.map((column) => (
-            <Column key={column.key} label={column.label} empty={column.empty} cards={board[column.key]} />
+            <Column
+              key={column.key}
+              column={column.key}
+              label={column.label}
+              empty={column.empty}
+              cards={board[column.key]}
+              base={base!}
+              onChange={refresh}
+            />
           ))}
         </div>
       )}
@@ -86,7 +96,16 @@ export function PostsBoard() {
   );
 }
 
-function Column({ label, empty, cards }: { label: string; empty: string; cards: Card[] }) {
+type ColumnProps = {
+  column: ColumnKey;
+  label: string;
+  empty: string;
+  cards: Card[];
+  base: string;
+  onChange: () => void;
+};
+
+function Column({ column, label, empty, cards, base, onChange }: ColumnProps) {
   const id = `col-${label.replace(/\s+/g, "-").toLowerCase()}`;
   return (
     <section aria-labelledby={id} className="rounded-xl bg-muted p-2">
@@ -100,7 +119,7 @@ function Column({ label, empty, cards }: { label: string; empty: string; cards: 
         <ul className="space-y-2">
           {cards.map((card) => (
             <li key={card.postId}>
-              <PostCard card={card} />
+              <PostCard card={card} column={column} base={base} onChange={onChange} />
             </li>
           ))}
         </ul>
@@ -109,7 +128,10 @@ function Column({ label, empty, cards }: { label: string; empty: string; cards: 
   );
 }
 
-function PostCard({ card }: { card: Card }) {
+type PostCardProps = { card: Card; column: ColumnKey; base: string; onChange: () => void };
+
+function PostCard({ card, column, base, onChange }: PostCardProps) {
+  const failed = card.failedJobs.length;
   return (
     <article className="rounded-lg border bg-card p-3">
       <p className="line-clamp-3 text-sm text-foreground">{card.text}</p>
@@ -128,11 +150,84 @@ function PostCard({ card }: { card: Card }) {
           <time dateTime={card.at}>{whenFormat.format(new Date(card.at))}</time>
         </p>
       )}
-      {card.failed > 0 && (
+      {failed > 0 && (
         <p className="mt-2 text-xs font-medium text-destructive">
-          Failed on {card.failed} {card.failed === 1 ? "network" : "networks"}
+          Failed on {failed} {failed === 1 ? "network" : "networks"}
         </p>
       )}
+      {column === "scheduled" && <CancelSchedule postId={card.postId} base={base} onChange={onChange} />}
+      {failed > 0 && <RetryFailed jobIds={card.failedJobs} base={base} onChange={onChange} />}
     </article>
+  );
+}
+
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+
+type ActionProps = { base: string; onChange: () => void };
+
+// Two steps: cancelling stops every destination that hasn't gone out yet; the post goes back to Drafts.
+function CancelSchedule({ postId, base, onChange }: ActionProps & { postId: string }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function cancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await send("DELETE", `${base}/posts/${postId}/schedule`);
+      onChange();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {confirming ? (
+        <>
+          <Button variant="destructive" size="sm" disabled={busy} onClick={cancel}>
+            Cancel schedule
+          </Button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+            Keep
+          </Button>
+        </>
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+          Cancel
+        </Button>
+      )}
+      {error && <p role="alert" className="w-full text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+function RetryFailed({ jobIds, base, onChange }: ActionProps & { jobIds: string[] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function retry() {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const jobId of jobIds) {
+        await send("POST", `${base}/publications/${jobId}/retry`);
+      }
+      onChange();
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="mt-2">
+      <Button variant="outline" size="sm" disabled={busy} onClick={retry}>
+        {busy ? "Retrying…" : "Retry"}
+      </Button>
+      {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+    </div>
   );
 }

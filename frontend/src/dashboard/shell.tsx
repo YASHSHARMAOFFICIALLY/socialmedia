@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChartLine, Check, ChevronsUpDown, PenSquare, Plug, SquareKanban } from "lucide-react";
+import { CalendarDays, ChartLine, Check, CreditCard, ChevronsUpDown, PenSquare, Plug, SquareKanban } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -43,6 +43,7 @@ const nav = [
   { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/dashboard/analytics", label: "Analytics", icon: ChartLine },
   { href: "/dashboard/accounts", label: "Accounts", icon: Plug },
+  { href: "/dashboard/billing", label: "Plan and billing", icon: CreditCard },
 ] as const;
 
 export function DashboardShell({ children }: { children: ReactNode }) {

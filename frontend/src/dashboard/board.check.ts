@@ -26,7 +26,7 @@ const board = buildBoard(
       event({ platform: "x", at: "2026-12-05T10:00:00.000Z" }),
       event({ platform: "linkedin", at: "2026-12-05T09:00:00.000Z" }),
       // Same post failed on one network earlier: separate card in Published, failure counted.
-      event({ platform: "bluesky", status: "failed", at: "2026-11-30T10:00:00.000Z" }),
+      event({ id: "job-bsky", platform: "bluesky", status: "failed", at: "2026-11-30T10:00:00.000Z" }),
       event({ postId: "p2", platform: "threads", status: "published", at: "2026-12-01T10:00:00.000Z" }),
       // Cancelled destinations never show.
       event({ postId: "p3", status: "cancelled" }),
@@ -42,7 +42,7 @@ assert.equal(board.scheduled.length, 1);
 assert.deepEqual(board.scheduled[0].networks, ["X", "LinkedIn"]);
 assert.equal(board.scheduled[0].at, "2026-12-05T09:00:00.000Z");
 assert.deepEqual(board.published.map((c) => c.postId), ["p2", "p1"], "newest first");
-assert.equal(board.published.find((c) => c.postId === "p1")?.failed, 1);
+assert.deepEqual(board.published.find((c) => c.postId === "p1")?.failedJobs, ["job-bsky"]);
 assert.ok(!Object.values(board).flat().some((c) => c.postId === "p3"), "cancelled hidden");
 assert.equal(platformName("facebook"), "Facebook");
 

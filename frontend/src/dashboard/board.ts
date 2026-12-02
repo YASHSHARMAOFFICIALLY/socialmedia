@@ -36,8 +36,8 @@ export type Card = {
   networks: string[];
   /** When it goes out or went out (earliest destination), ISO. Null for drafts and review. */
   at: string | null;
-  /** Destinations that failed; shown on the card so a failure is never silent. */
-  failed: number;
+  /** Job ids of destinations that failed; shown on the card (a failure is never silent) and retried by id. */
+  failedJobs: string[];
 };
 
 export const columns: { key: ColumnKey; label: string; empty: string }[] = [
@@ -78,7 +78,7 @@ function addEvent(cards: Map<string, Card>, event: CalendarEvent) {
       text: cardText(event.title, event.preview),
       networks: [network],
       at: event.at,
-      failed: event.status === "failed" ? 1 : 0,
+      failedJobs: event.status === "failed" ? [event.id] : [],
     });
     return;
   }
@@ -89,7 +89,7 @@ function addEvent(cards: Map<string, Card>, event: CalendarEvent) {
     existing.at = event.at;
   }
   if (event.status === "failed") {
-    existing.failed += 1;
+    existing.failedJobs.push(event.id);
   }
 }
 
@@ -104,14 +104,14 @@ export function buildBoard(calendar: CalendarData, review: ReviewPost[]): Record
     text: cardText(d.title, d.preview),
     networks: [],
     at: null,
-    failed: 0,
+    failedJobs: [],
   }));
   board.review = review.map((r) => ({
     postId: r.post_id,
     text: cardText(r.title, r.preview),
     networks: [],
     at: null,
-    failed: 0,
+    failedJobs: [],
   }));
 
   const byColumnAndPost = new Map<string, Card>();
