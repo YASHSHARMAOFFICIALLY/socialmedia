@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartLine, Check, CreditCard, ChevronsUpDown, PenSquare, Plug, SquareKanban } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -25,25 +26,55 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useMountEffect } from "@/hooks/use-mount-effect";
 import { signOut, useSignedInUser } from "@/lib/session";
 import { LogoMark } from "@/landing/sections/site-header";
 import { chooseWorkspace, useWorkspaces, type Workspace } from "./workspace";
-import { ErrorState, LoadingRows } from "./states";
+import { EmptyState, ErrorState, LoadingRows } from "./states";
 import { CreateWorkspace } from "./create-workspace";
 
-// Signed-in app frame, after Studio Admin's layout (arhamkhnz/next-shadcn-admin-dashboard, MIT):
-// collapsible sidebar with the workspace switcher on top, page header with the sidebar toggle.
+// App frame, after Studio Admin's layout (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsible sidebar,
+// page header with the sidebar toggle. Signed out, the same frame shows every section with Log in / Sign up
+// on the right of the header and a short "what's here" per page, so a direct visit never bounces away.
 // Pages render only once there is a signed-in user and a workspace, so they never handle those cases.
 
 // Only screens that exist are listed (no links to pages that aren't built yet).
 const nav = [
-  { href: "/dashboard/new", label: "New post", icon: PenSquare },
-  { href: "/dashboard", label: "Posts", icon: SquareKanban },
-  { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/dashboard/analytics", label: "Analytics", icon: ChartLine },
-  { href: "/dashboard/accounts", label: "Accounts", icon: Plug },
-  { href: "/dashboard/billing", label: "Plan and billing", icon: CreditCard },
+  {
+    href: "/dashboard/new",
+    label: "New post",
+    icon: PenSquare,
+    about: "Write once, pick your accounts, then save a draft, schedule it or publish now.",
+  },
+  {
+    href: "/dashboard",
+    label: "Posts",
+    icon: SquareKanban,
+    about: "Every post on one board: drafts, waiting for approval, scheduled and published.",
+  },
+  {
+    href: "/dashboard/calendar",
+    label: "Calendar",
+    icon: CalendarDays,
+    about: "Your month at a glance, every network in your own time zone.",
+  },
+  {
+    href: "/dashboard/analytics",
+    label: "Analytics",
+    icon: ChartLine,
+    about: "Followers, interactions and your top posts across every network.",
+  },
+  {
+    href: "/dashboard/accounts",
+    label: "Accounts",
+    icon: Plug,
+    about: "Connect X, LinkedIn, Instagram, Threads, Bluesky and more.",
+  },
+  {
+    href: "/dashboard/billing",
+    label: "Plan and billing",
+    icon: CreditCard,
+    about: "Your plan, usage and invoices. Paid plans start with a free trial.",
+  },
 ] as const;
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -52,7 +83,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return <FullPage><LoadingRows label="Checking your session" /></FullPage>;
   }
   if (user === null) {
-    return <GoToLogin />;
+    return <GuestApp />;
   }
   return <WithWorkspace userLabel={user.label}>{children}</WithWorkspace>;
 }
@@ -61,19 +92,70 @@ function FullPage({ children }: { children: ReactNode }) {
   return <main className="mx-auto w-full max-w-md px-4 py-24">{children}</main>;
 }
 
-// Signed out: back to login, then straight back here.
-function GoToLogin() {
-  const pathname = usePathname();
-  const href = `/login?next=${encodeURIComponent(pathname)}`;
-  useMountEffect(() => {
-    window.location.replace(href);
-  });
+type FrameProps = {
+  sidebarTop?: ReactNode;
+  sidebarFooter: ReactNode;
+  title: string;
+  headerRight?: ReactNode;
+  children: ReactNode;
+};
+
+// The one frame both signed-in and signed-out visitors see.
+function Frame({ sidebarTop, sidebarFooter, title, headerRight, children }: FrameProps) {
   return (
-    <FullPage>
-      <p className="text-muted-foreground">
-        You&apos;re signed out. <a href={href} className="font-medium text-foreground underline">Log in</a>
-      </p>
-    </FullPage>
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar top={sidebarTop} footer={sidebarFooter} />
+        <SidebarInset className="min-w-0">
+          <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+            <p className="truncate text-sm text-muted-foreground">{title}</p>
+            {headerRight && <div className="ml-auto flex items-center gap-2">{headerRight}</div>}
+          </header>
+          {children}
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
+  );
+}
+
+// Signed out (or the session expired): show the app, ask to log in to continue. Login comes back here.
+function GuestApp() {
+  const pathname = usePathname();
+  const next = encodeURIComponent(pathname);
+  const page = nav.find((item) => item.href === pathname) ?? nav[1];
+  const loginButtons = (
+    <>
+      <Button variant="ghost" size="lg" nativeButton={false} render={<a href={`/signup?next=${next}`} />}>
+        Sign up
+      </Button>
+      <Button size="lg" nativeButton={false} render={<a href={`/login?next=${next}`} />}>
+        Log in
+      </Button>
+    </>
+  );
+  const footer = (
+    <SidebarMenuItem>
+      <p className="px-2 text-sm text-muted-foreground group-data-[collapsible=icon]:hidden">Not signed in</p>
+    </SidebarMenuItem>
+  );
+  return (
+    <Frame title="PostRally" headerRight={loginButtons} sidebarFooter={footer}>
+      <div className="flex-1 p-4 lg:p-6">
+        <h1 className="font-heading text-4xl text-foreground">{page.label}</h1>
+        <div className="mt-6 max-w-xl">
+          <EmptyState title={page.about}>
+            <p>
+              <a href={`/login?next=${next}`} className="font-medium text-foreground underline">Log in</a>
+              {" or "}
+              <a href={`/signup?next=${next}`} className="font-medium text-foreground underline">create a free account</a>
+              {" to continue."}
+            </p>
+          </EmptyState>
+        </div>
+      </div>
+    </Frame>
   );
 }
 
@@ -82,35 +164,47 @@ function WithWorkspace({ userLabel, children }: { userLabel: string; children: R
   if (isLoading) {
     return <FullPage><LoadingRows label="Loading your workspaces" /></FullPage>;
   }
+  // The sign-in hint cookie can outlive the real session: treat "not signed in" as signed out.
+  if (error?.status === 401) {
+    return <GuestApp />;
+  }
   if (error) {
     return <FullPage><ErrorState what="your workspaces" error={error} retry={() => mutate()} /></FullPage>;
   }
   if (!current) {
     return <FullPage><CreateWorkspace onCreated={() => mutate()} /></FullPage>;
   }
+  const footer = (
+    <>
+      <SidebarMenuItem>
+        <p className="truncate px-2 text-sm text-muted-foreground group-data-[collapsible=icon]:hidden">
+          {userLabel}
+        </p>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton onClick={() => void signOut()} tooltip="Log out">
+          <span>Log out</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </>
+  );
   return (
-    <TooltipProvider>
-      <SidebarProvider>
-        <AppSidebar workspaces={workspaces} current={current} userLabel={userLabel} />
-        <SidebarInset className="min-w-0">
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
-            <p className="truncate text-sm text-muted-foreground">{current.name}</p>
-          </header>
-          {/* key: switching workspace remounts the page, so no state leaks between workspaces. */}
-          <div key={current.id} className="flex-1 p-4 lg:p-6">
-            {children}
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
-    </TooltipProvider>
+    <Frame
+      title={current.name}
+      sidebarTop={<WorkspaceSwitcher workspaces={workspaces} current={current} />}
+      sidebarFooter={footer}
+    >
+      {/* key: switching workspace remounts the page, so no state leaks between workspaces. */}
+      <div key={current.id} className="flex-1 p-4 lg:p-6">
+        {children}
+      </div>
+    </Frame>
   );
 }
 
-type SidebarProps = { workspaces: Workspace[]; current: Workspace; userLabel: string };
+type SidebarProps = { top?: ReactNode; footer: ReactNode };
 
-function AppSidebar({ workspaces, current, userLabel }: SidebarProps) {
+function AppSidebar({ top, footer }: SidebarProps) {
   const pathname = usePathname();
   return (
     <Sidebar collapsible="icon">
@@ -122,9 +216,7 @@ function AppSidebar({ workspaces, current, userLabel }: SidebarProps) {
               <span className="font-heading text-xl">PostRally</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <WorkspaceSwitcher workspaces={workspaces} current={current} />
-          </SidebarMenuItem>
+          {top && <SidebarMenuItem>{top}</SidebarMenuItem>}
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
@@ -146,18 +238,7 @@ function AppSidebar({ workspaces, current, userLabel }: SidebarProps) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <p className="truncate px-2 text-sm text-muted-foreground group-data-[collapsible=icon]:hidden">
-              {userLabel}
-            </p>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => void signOut()} tooltip="Log out">
-              <span>Log out</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <SidebarMenu>{footer}</SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );

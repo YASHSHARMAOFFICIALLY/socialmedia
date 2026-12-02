@@ -114,4 +114,4 @@ followers line, per-network and top-post tables in cards; only API "comparable" 
 with its caveat), New post (one box: textarea + footer bar, account chips, Draft / Later / Now; backend
 validates per network and a rejected post stays a draft, retry updates the same post), and Accounts
 (connect by OAuth or credentials, reconnect, two-step disconnect). Charts: no draw-in animation. The session cookie is on
-the API host, so the shell checks the session in the browser; signed-out visitors go to /login?next=.
+the API host, so the shell checks the session in the browser; signed-out visitors (or an expired session) stay on the page: same frame and sidebar, "Sign up" / "Log in" on the right of the header, a one-line "what this page is for" per section; login returns via ?next=.
