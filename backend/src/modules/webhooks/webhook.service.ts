@@ -142,8 +142,8 @@ export function createWebhookService(deps: { db: Db; workspaces: WorkspaceServic
         await db.tx(async (q) => {
           if (gone || exhausted) {
             await q.query("UPDATE webhook_deliveries SET status = 'failed', attempts = $2, last_status = $3, last_error = $4 WHERE id = $1", [d.id, attempts, status || null, error]);
-            const streak = d.failure_streak + 1;
-            await q.query("UPDATE webhook_endpoints SET failure_streak = $2::int, enabled = CASE WHEN $3::boolean OR $2::int >= $4::int THEN false ELSE enabled END, disabled_reason = CASE WHEN $3::boolean THEN 'receiver returned 410 Gone' WHEN $2::int >= $4::int THEN 'too many consecutive failed deliveries' ELSE disabled_reason END WHERE id = $1", [d.endpoint_id, streak, gone, AUTO_DISABLE_AFTER]);
+            // Counted in the database, not from the value read when the batch was claimed: deliveries to one endpoint run side by side.
+            await q.query("UPDATE webhook_endpoints SET failure_streak = failure_streak + 1, enabled = CASE WHEN $2::boolean OR failure_streak + 1 >= $3::int THEN false ELSE enabled END, disabled_reason = CASE WHEN $2::boolean THEN 'receiver returned 410 Gone' WHEN failure_streak + 1 >= $3::int THEN 'too many consecutive failed deliveries' ELSE disabled_reason END WHERE id = $1", [d.endpoint_id, gone, AUTO_DISABLE_AFTER]);
             failed++;
           } else {
             await q.query("UPDATE webhook_deliveries SET attempts = $2, last_status = $3, last_error = $4, next_attempt_at = now() + make_interval(secs => $5) WHERE id = $1", [d.id, attempts, status || null, error, BACKOFF_S[attempts - 1]]);
