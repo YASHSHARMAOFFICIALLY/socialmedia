@@ -107,6 +107,11 @@ Layout after Studio Admin (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsi
 thin header with the sidebar toggle. Same white page and Inter/Instrument Serif type as the landing.
 `.app-theme` (globals.css) gives shadcn its own meaning of `muted` (light surface, not the landing's grey
 text) and makes primary buttons ink: white on the orange brand is 3.76:1, under AA. Orange stays for small marks.
-Screens: Posts (read-only board: Drafts, In review, Scheduled, Published, 30 days either side of today)
-and Accounts (connect by OAuth or credentials, reconnect, two-step disconnect). The session cookie is on
+Screens: Posts (read-only board: Drafts, In review = pending approval requests, Scheduled, Published,
+30 days either side of today), Calendar (month grid on md+, agenda list on phones; toolbar after Studio
+Admin's calendar header, own grid instead of its FullCalendar dep), Analytics (Studio Admin KPI strip,
+followers line, per-network and top-post tables in cards; only API "comparable" metrics are summed, each
+with its caveat), New post (one box: textarea + footer bar, account chips, Draft / Later / Now; backend
+validates per network and a rejected post stays a draft, retry updates the same post), and Accounts
+(connect by OAuth or credentials, reconnect, two-step disconnect). Charts: no draw-in animation. The session cookie is on
 the API host, so the shell checks the session in the browser; signed-out visitors go to /login?next=.

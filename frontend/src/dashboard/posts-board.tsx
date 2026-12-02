@@ -35,7 +35,7 @@ export function PostsBoard() {
   const [range] = useState(calendarRange);
   const base = current ? `/workspaces/${current.id}` : null;
   const calendar = useApi<CalendarData>(base && `${base}/calendar?${range}`);
-  const review = useApi<ReviewPost[]>(base && `${base}/posts?status=submitted&limit=50`);
+  const review = useApi<ReviewPost[]>(base && `${base}/approval-requests?status=pending&limit=50`);
 
   const error = calendar.error ?? review.error;
   if (error) {

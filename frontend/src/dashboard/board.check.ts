@@ -17,7 +17,10 @@ const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
 const board = buildBoard(
   {
     truncated: false,
-    unscheduledDrafts: [{ postId: "d1", title: null, preview: null, createdAt: "2026-12-01T00:00:00Z" }],
+    unscheduledDrafts: [
+      { postId: "d1", title: null, preview: null, createdAt: "2026-12-01T00:00:00Z" },
+      { postId: "r1", title: "Needs a look", preview: null, createdAt: "2026-12-01T00:00:00Z" },
+    ],
     events: [
       // One post to two networks: one card, both networks, earliest time.
       event({ platform: "x", at: "2026-12-05T10:00:00.000Z" }),
@@ -29,11 +32,12 @@ const board = buildBoard(
       event({ postId: "p3", status: "cancelled" }),
     ],
   },
-  [{ id: "r1", title: "Needs a look", body: "", created_at: "2026-12-01T00:00:00Z" }],
+  [{ id: "req1", post_id: "r1", title: "Needs a look", preview: "", created_at: "2026-12-01T00:00:00Z" }],
 );
 
 assert.deepEqual(board.draft.map((c) => c.text), ["Untitled post"]);
 assert.deepEqual(board.review.map((c) => c.text), ["Needs a look"]);
+assert.deepEqual(board.review.map((c) => c.postId), ["r1"], "card points at the post, not the request");
 assert.equal(board.scheduled.length, 1);
 assert.deepEqual(board.scheduled[0].networks, ["X", "LinkedIn"]);
 assert.equal(board.scheduled[0].at, "2026-12-05T09:00:00.000Z");

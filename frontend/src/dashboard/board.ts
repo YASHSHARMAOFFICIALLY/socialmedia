@@ -12,6 +12,8 @@ export type CalendarEvent = {
   platform: string;
   status: JobStatus;
   at: string;
+  /** Wall-clock time in the requested zone, "YYYY-MM-DDTHH:mm:ss". */
+  localAt?: string;
   title: string | null;
   preview: string | null;
 };
@@ -22,7 +24,8 @@ export type CalendarData = {
   unscheduledDrafts: { postId: string; title: string | null; preview: string | null; createdAt: string }[];
 };
 
-export type ReviewPost = { id: string; title: string | null; body: string; created_at: string };
+/** A pending approval request (GET /approval-requests?status=pending): the post waits for a teammate. */
+export type ReviewPost = { id: string; post_id: string; title: string | null; preview: string | null; created_at: string };
 
 export type ColumnKey = "draft" | "review" | "scheduled" | "published";
 
@@ -93,16 +96,19 @@ function addEvent(cards: Map<string, Card>, event: CalendarEvent) {
 export function buildBoard(calendar: CalendarData, review: ReviewPost[]): Record<ColumnKey, Card[]> {
   const board: Record<ColumnKey, Card[]> = { draft: [], review: [], scheduled: [], published: [] };
 
-  board.draft = calendar.unscheduledDrafts.map((d) => ({
+  // A post waiting for approval has no jobs either; it belongs in review only.
+  const inReview = new Set(review.map((r) => r.post_id));
+  const drafts = calendar.unscheduledDrafts.filter((d) => !inReview.has(d.postId));
+  board.draft = drafts.map((d) => ({
     postId: d.postId,
     text: cardText(d.title, d.preview),
     networks: [],
     at: null,
     failed: 0,
   }));
-  board.review = review.map((p) => ({
-    postId: p.id,
-    text: cardText(p.title, p.body),
+  board.review = review.map((r) => ({
+    postId: r.post_id,
+    text: cardText(r.title, r.preview),
     networks: [],
     at: null,
     failed: 0,

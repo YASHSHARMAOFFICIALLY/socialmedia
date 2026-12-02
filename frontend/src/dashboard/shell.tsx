@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, ChevronsUpDown, Plug, SquareKanban } from "lucide-react";
+import { CalendarDays, ChartLine, Check, ChevronsUpDown, PenSquare, Plug, SquareKanban } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -38,7 +38,10 @@ import { CreateWorkspace } from "./create-workspace";
 
 // Only screens that exist are listed (no links to pages that aren't built yet).
 const nav = [
+  { href: "/dashboard/new", label: "New post", icon: PenSquare },
   { href: "/dashboard", label: "Posts", icon: SquareKanban },
+  { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/dashboard/analytics", label: "Analytics", icon: ChartLine },
   { href: "/dashboard/accounts", label: "Accounts", icon: Plug },
 ] as const;
 
