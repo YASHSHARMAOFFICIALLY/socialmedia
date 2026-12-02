@@ -44,7 +44,8 @@ describe("remote MCP: /mcp endpoint, tokens, device flow", async () => {
     const { owner, ws } = await world(t, ["x"]);
     const a = await pat(owner, ws), b = await pat(owner, ws);
     let last = 200;
-    for (let i = 0; i < 125 && last === 200; i++) last = (await rpc(a.token)).status;
+    // 120 per fixed minute. Twice that, plus a margin: on a slow machine the loop can cross a minute boundary, which starts the count again.
+    for (let i = 0; i < 250 && last === 200; i++) last = (await rpc(a.token)).status;
     expect(last).toBe(429);
     const again = await rpc(a.token);
     expect(again.status).toBe(429);
