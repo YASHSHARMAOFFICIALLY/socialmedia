@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BrandGlyph } from "@/landing/components/brand-glyph";
-import { ApiError, send, useApi } from "./api";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CircleCheck, CircleDashed, Clock3, Eye, PenSquare, SquareKanban } from "lucide-react";
+import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
+import { BlurFade } from "@/components/ui/blur-fade";
 import { Button } from "@/components/ui/button";
+import { BrandGlyph } from "@/landing/components/brand-glyph";
+import { cn } from "@/lib/utils";
+import { send, useApi } from "./api";
 import { useWorkspaces } from "./workspace";
 import { buildBoard, columns, type CalendarData, type Card, type ColumnKey, type ReviewPost } from "./board";
-import { EmptyState, ErrorState, LoadingRows } from "./states";
+import { ErrorState, LoadingRows } from "./states";
+import { errorLines, useToast } from "./toast";
 
-// Posts board: Drafts, In review, Scheduled, Published (Studio Admin's kanban, read-only for now).
-// Scheduled and Published cover 30 days either side of today, the most one calendar request returns.
+// Posts board: Drafts, In review, Scheduled, Published. Look and motion after Cult UI's kanban-board
+// (status icon per column, springy card enter/exit, hover lift); no drag, because a post can't move
+// freely between these states. Scheduled and Published cover 30 days either side of today.
 const WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -30,6 +37,21 @@ const whenFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
+const columnIcon: Record<ColumnKey, { icon: typeof CircleDashed; color: string }> = {
+  draft: { icon: CircleDashed, color: "text-muted-foreground" },
+  review: { icon: Eye, color: "text-amber-600" },
+  scheduled: { icon: Clock3, color: "text-(--brand)" },
+  published: { icon: CircleCheck, color: "text-[#1d7a45]" },
+};
+
+const spring = { type: "spring", stiffness: 320, damping: 28 } as const;
+
+const cardVariants = {
+  initial: { opacity: 0, y: 8, scale: 0.97, filter: "blur(4px)" },
+  animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+  exit: { opacity: 0, y: -6, scale: 0.98, filter: "blur(3px)" },
+};
+
 export function PostsBoard() {
   const { current } = useWorkspaces();
   // Fixed for this visit, so the SWR key (and the request) doesn't change every render.
@@ -46,7 +68,7 @@ export function PostsBoard() {
     };
     return <ErrorState what="your posts" error={error} retry={retry} />;
   }
-  if (!calendar.data || !review.data) {
+  if (!calendar.data || !review.data || !base) {
     return <LoadingRows label="Loading your posts" rows={4} />;
   }
 
@@ -56,41 +78,48 @@ export function PostsBoard() {
 
   return (
     <div>
-      <h1 className="font-heading text-4xl text-foreground">Posts</h1>
+      <BlurFade className="flex flex-wrap items-center gap-3">
+        <h1 className="font-heading text-4xl text-foreground">Posts</h1>
+        <Button size="lg" className="ml-auto" nativeButton={false} render={<Link href="/dashboard/new" />}>
+          <PenSquare aria-hidden />
+          New post
+        </Button>
+      </BlurFade>
       {total === 0 ? (
-        <div className="mt-6">
-          <EmptyState title="No posts yet">
-            <p>
-              <Link href="/dashboard/accounts" className="font-medium text-foreground underline">
+        <StackedEmptyState
+          icon={SquareKanban}
+          title="No posts yet"
+          description="Write one post and send it to every account you connect. It shows up here as a draft, then scheduled, then published."
+          className="mt-10 rounded-2xl border border-dashed py-14"
+          actions={
+            <>
+              <Button size="lg" nativeButton={false} render={<Link href="/dashboard/new" />}>
+                Write a post
+              </Button>
+              <Button variant="outline" size="lg" nativeButton={false} render={<Link href="/dashboard/accounts" />}>
                 Connect an account
-              </Link>
-              , then write and schedule posts from{" "}
-              <Link href="/integrations" className="font-medium text-foreground underline">
-                Claude, ChatGPT, Cursor or the CLI
-              </Link>
-              . They show up here as drafts, scheduled and published.
-            </p>
-          </EmptyState>
-        </div>
+              </Button>
+            </>
+          }
+        />
       ) : (
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {columns.map((column) => (
-            <Column
-              key={column.key}
-              column={column.key}
-              label={column.label}
-              empty={column.empty}
-              cards={board[column.key]}
-              base={base!}
-              onChange={refresh}
-            />
+        <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {columns.map((column, i) => (
+            <BlurFade key={column.key} delay={0.05 * i}>
+              <Column
+                column={column.key}
+                label={column.label}
+                empty={column.empty}
+                cards={board[column.key]}
+                base={base}
+                onChange={refresh}
+              />
+            </BlurFade>
           ))}
         </div>
       )}
       {calendar.data.truncated && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Showing the first 1,000 destinations in these 60 days.
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">Showing the first 1,000 destinations in these 60 days.</p>
       )}
     </div>
   );
@@ -106,40 +135,63 @@ type ColumnProps = {
 };
 
 function Column({ column, label, empty, cards, base, onChange }: ColumnProps) {
-  const id = `col-${label.replace(/\s+/g, "-").toLowerCase()}`;
+  const id = `col-${column}`;
+  const { icon: Icon, color } = columnIcon[column];
   return (
-    <section aria-labelledby={id} className="rounded-xl bg-muted p-2">
-      <h2 id={id} className="flex items-baseline justify-between px-2 py-1.5 text-sm font-semibold text-foreground">
+    <section aria-labelledby={id} className="flex flex-col">
+      <h2 id={id} className="mb-3 flex items-center gap-2 px-0.5 text-sm font-semibold text-foreground">
+        <Icon aria-hidden className={cn("size-3.5", color)} strokeWidth={2.4} />
         {label}
-        <span className="text-muted-foreground tabular-nums">{cards.length}</span>
+        <motion.span
+          key={cards.length}
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={spring}
+          className="ml-auto text-muted-foreground tabular-nums"
+        >
+          {cards.length}
+        </motion.span>
       </h2>
-      {cards.length === 0 ? (
-        <p className="px-2 pt-1 pb-3 text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="space-y-2">
-          {cards.map((card) => (
-            <li key={card.postId}>
-              <PostCard card={card} column={column} base={base} onChange={onChange} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex min-h-24 flex-col gap-2 rounded-2xl bg-muted/60 p-1.5">
+        {cards.length === 0 ? (
+          <p className="px-2.5 py-3 text-sm text-muted-foreground">{empty}</p>
+        ) : (
+          <AnimatePresence initial={false} mode="popLayout">
+            {cards.map((card, i) => (
+              <PostCard key={card.postId} card={card} index={i} column={column} base={base} onChange={onChange} />
+            ))}
+          </AnimatePresence>
+        )}
+      </div>
     </section>
   );
 }
 
-type PostCardProps = { card: Card; column: ColumnKey; base: string; onChange: () => void };
+type PostCardProps = { card: Card; index: number; column: ColumnKey; base: string; onChange: () => void };
 
-function PostCard({ card, column, base, onChange }: PostCardProps) {
+function PostCard({ card, index, column, base, onChange }: PostCardProps) {
+  const reduce = useReducedMotion();
   const failed = card.failedJobs.length;
   return (
-    <article className="rounded-lg border bg-card p-3">
-      <p className="line-clamp-3 text-sm text-foreground">{card.text}</p>
+    <motion.article
+      layout
+      variants={cardVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      transition={{ ...spring, delay: reduce ? 0 : index * 0.04 }}
+      whileHover={reduce ? undefined : { y: -2 }}
+      className="rounded-xl bg-card p-3 shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04),0_2px_6px_rgb(0_0_0/0.03)] transition-shadow hover:shadow-[0_0_0_1px_var(--border),0_4px_12px_rgb(0_0_0/0.08)]"
+    >
+      <p className="line-clamp-3 text-sm font-medium text-pretty text-foreground">{card.text}</p>
       {card.networks.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <ul className="mt-2 flex flex-wrap gap-1">
           {card.networks.map((name) => (
-            <li key={name} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <BrandGlyph name={name} className="size-3.5" />
+            <li
+              key={name}
+              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+            >
+              <BrandGlyph name={name} className="size-3" />
               {name}
             </li>
           ))}
@@ -155,32 +207,36 @@ function PostCard({ card, column, base, onChange }: PostCardProps) {
           Failed on {failed} {failed === 1 ? "network" : "networks"}
         </p>
       )}
-      {column === "scheduled" && <CancelSchedule postId={card.postId} base={base} onChange={onChange} />}
+      {column === "scheduled" && card.cancellable && <CancelSchedule postId={card.postId} text={card.text} base={base} onChange={onChange} />}
       {failed > 0 && <RetryFailed jobIds={card.failedJobs} base={base} onChange={onChange} />}
-    </article>
+    </motion.article>
   );
 }
-
-const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
 type ActionProps = { base: string; onChange: () => void };
 
 // Two steps: cancelling stops every destination that hasn't gone out yet; the post goes back to Drafts.
-function CancelSchedule({ postId, base, onChange }: ActionProps & { postId: string }) {
+function CancelSchedule({ postId, text, base, onChange }: ActionProps & { postId: string; text: string }) {
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function cancel() {
+  function cancel() {
     setBusy(true);
-    setError(null);
-    try {
-      await send("DELETE", `${base}/posts/${postId}/schedule`);
-      onChange();
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
+    const task = async () => {
+      try {
+        await send("DELETE", `${base}/posts/${postId}/schedule`);
+        onChange();
+      } finally {
+        setBusy(false);
+        setConfirming(false);
+      }
+    };
+    toast.show(task, {
+      loading: "Cancelling the schedule",
+      success: ["Schedule cancelled", `“${text.slice(0, 60)}” is back in Drafts.`],
+      error: errorLines("Couldn't cancel the schedule"),
+    });
   }
 
   return (
@@ -199,27 +255,36 @@ function CancelSchedule({ postId, base, onChange }: ActionProps & { postId: stri
           Cancel
         </Button>
       )}
-      {error && <p role="alert" className="w-full text-xs text-destructive">{error}</p>}
     </div>
   );
 }
 
 function RetryFailed({ jobIds, base, onChange }: ActionProps & { jobIds: string[] }) {
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function retry() {
+  function retry() {
     setBusy(true);
-    setError(null);
-    try {
-      for (const jobId of jobIds) {
-        await send("POST", `${base}/publications/${jobId}/retry`);
+    const task = async (report: (done: number) => void) => {
+      try {
+        let done = 0;
+        for (const jobId of jobIds) {
+          await send("POST", `${base}/publications/${jobId}/retry`);
+          done += 1;
+          report(done);
+        }
+        onChange();
+      } finally {
+        setBusy(false);
       }
-      onChange();
-    } catch (e) {
-      setError(errorText(e));
-    }
-    setBusy(false);
+    };
+    const networks = jobIds.length === 1 ? "network" : "networks";
+    toast.show(task, {
+      loading: "Retrying",
+      count: { total: jobIds.length, unit: networks, verb: "queued" },
+      success: ["Queued again", "It goes out in the next minute or two."],
+      error: errorLines("Couldn't retry"),
+    });
   }
 
   return (
@@ -227,7 +292,6 @@ function RetryFailed({ jobIds, base, onChange }: ActionProps & { jobIds: string[
       <Button variant="outline" size="sm" disabled={busy} onClick={retry}>
         {busy ? "Retrying…" : "Retry"}
       </Button>
-      {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

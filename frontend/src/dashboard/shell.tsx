@@ -29,8 +29,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { signOut, useSignedInUser } from "@/lib/session";
 import { LogoMark } from "@/landing/sections/site-header";
 import { chooseWorkspace, useWorkspaces, type Workspace } from "./workspace";
-import { EmptyState, ErrorState, LoadingRows } from "./states";
+import { ErrorState, LoadingRows } from "./states";
+import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
+import { BlurFade } from "@/components/ui/blur-fade";
 import { CreateWorkspace } from "./create-workspace";
+import { ToastProvider } from "./toast";
 
 // App frame, after Studio Admin's layout (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsible sidebar,
 // page header with the sidebar toggle. Signed out, the same frame shows every section with Log in / Sign up
@@ -143,17 +146,27 @@ function GuestApp() {
   return (
     <Frame title="PostRally" headerRight={loginButtons} sidebarFooter={footer}>
       <div className="flex-1 p-4 lg:p-6">
-        <h1 className="font-heading text-4xl text-foreground">{page.label}</h1>
-        <div className="mt-6 max-w-xl">
-          <EmptyState title={page.about}>
-            <p>
-              <a href={`/login?next=${next}`} className="font-medium text-foreground underline">Log in</a>
-              {" or "}
-              <a href={`/signup?next=${next}`} className="font-medium text-foreground underline">create a free account</a>
-              {" to continue."}
-            </p>
-          </EmptyState>
-        </div>
+        <BlurFade>
+          <h1 className="font-heading text-4xl text-foreground">{page.label}</h1>
+        </BlurFade>
+        <BlurFade delay={0.05}>
+          <StackedEmptyState
+            icon={page.icon}
+            title={page.about}
+            description="Log in to continue, or create a free account. Paid plans start with a 7-day trial."
+            className="mt-8 max-w-2xl rounded-2xl border border-dashed py-14"
+            actions={
+              <>
+                <Button size="lg" nativeButton={false} render={<a href={`/login?next=${next}`} />}>
+                  Log in
+                </Button>
+                <Button variant="outline" size="lg" nativeButton={false} render={<a href={`/signup?next=${next}`} />}>
+                  Create a free account
+                </Button>
+              </>
+            }
+          />
+        </BlurFade>
       </div>
     </Frame>
   );
@@ -194,10 +207,12 @@ function WithWorkspace({ userLabel, children }: { userLabel: string; children: R
       sidebarTop={<WorkspaceSwitcher workspaces={workspaces} current={current} />}
       sidebarFooter={footer}
     >
-      {/* key: switching workspace remounts the page, so no state leaks between workspaces. */}
-      <div key={current.id} className="flex-1 p-4 lg:p-6">
-        {children}
-      </div>
+      <ToastProvider>
+        {/* key: switching workspace remounts the page, so no state leaks between workspaces. */}
+        <div key={current.id} className="flex-1 p-4 lg:p-6">
+          {children}
+        </div>
+      </ToastProvider>
     </Frame>
   );
 }

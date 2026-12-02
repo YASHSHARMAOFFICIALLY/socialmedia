@@ -11,11 +11,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandGlyph } from "@/landing/components/brand-glyph";
 import { cn } from "@/lib/utils";
-import { ApiError, send, useApi } from "./api";
+import { send, useApi } from "./api";
 import { useWorkspaces } from "./workspace";
 import { platformName } from "./board";
-import { EmptyState, ErrorState, LoadingRows } from "./states";
+import { ErrorState, LoadingRows } from "./states";
 import { postProblems, type Issue } from "./post-problems";
+import { errorLines, useToast } from "./toast";
+import AIPost, { type PostTarget } from "@/components/kokonutui/ai-post";
+import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Plug } from "lucide-react";
 
 // Write once, pick accounts, then save as draft, schedule or publish now. Layout after Kokonut's ai-prompt
 // (one box: text on top, controls in a footer bar), built from our shadcn parts. The backend checks each
@@ -39,6 +45,13 @@ function problems(report: ApiReport): string[] {
   return postProblems({ issues: report.issues, variants });
 }
 
+const whenFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** "2026-12-10T10:30" (local wall clock) -> "Thu 10 Dec, 10:30". */
+function whenText(local: string): string {
+  return local ? whenFormat.format(new Date(local)) : "";
+}
+
 /** Earliest allowed value for the datetime-local input: now, in local wall-clock time. */
 function nowLocal(): string {
   const d = new Date();
@@ -52,8 +65,10 @@ export function ComposerPage() {
   const accounts = useApi<Account[]>(base && `${base}/accounts?limit=100`);
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="font-heading text-4xl text-foreground">New post</h1>
+    <div className="max-w-6xl">
+      <BlurFade>
+        <h1 className="font-heading text-4xl text-foreground">New post</h1>
+      </BlurFade>
       <div className="mt-6">
         {accounts.error ? (
           <ErrorState what="your accounts" error={accounts.error} retry={() => void accounts.mutate()} />
@@ -69,6 +84,7 @@ export function ComposerPage() {
 
 function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
   const router = useRouter();
+  const toast = useToast();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [when, setWhen] = useState<When>("draft");
@@ -100,10 +116,8 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
     return postId;
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setErrors([]);
+  // The whole send runs inside the toast's task, so its Retry repeats every step (savePost reuses the post).
+  async function send_(): Promise<"rejected" | "sent"> {
     try {
       const id = await savePost();
       const postPath = `${base}/posts/${id}`;
@@ -112,7 +126,7 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
         if (!report.publishable) {
           setErrors(["Saved as a draft. Fix these, then schedule it again:", ...problems(report)]);
           setBusy(false);
-          return;
+          return "rejected";
         }
         if (when === "schedule") {
           await send("POST", `${postPath}/schedule`, { localDateTime: at, timezone, accountIds: picked });
@@ -121,24 +135,56 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
         }
       }
       router.push(when === "schedule" ? "/dashboard/calendar" : "/dashboard");
+      return "sent";
     } catch (e) {
-      setErrors([e instanceof ApiError ? e.message : "Something went wrong. Try again."]);
       setBusy(false);
+      throw e;
     }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setErrors([]);
+    const done: Record<When, [string, string]> = {
+      draft: ["Draft saved", "It's on the Posts board."],
+      schedule: ["Scheduled", `Goes out ${whenText(at)}.`],
+      now: ["Publishing", "It goes out in the next minute."],
+    };
+    toast.show(send_, {
+      loading: when === "draft" ? "Saving draft" : when === "schedule" ? "Scheduling" : "Publishing",
+      success: (outcome) => (outcome === "rejected" ? ["Saved as a draft", "Some networks need changes."] : done[when]),
+      error: errorLines("Couldn't send the post"),
+    });
   }
 
   if (accounts.length === 0) {
     return (
-      <EmptyState title="Connect an account first">
-        <Link href="/dashboard/accounts" className="font-medium text-foreground underline">
-          Connect an account
-        </Link>{" "}
-        to choose where this post goes.
-      </EmptyState>
+      <StackedEmptyState
+        icon={Plug}
+        title="Connect an account first"
+        description="Then pick where this post goes. One post can go to every account you connect."
+        className="rounded-2xl border border-dashed py-14"
+        actions={
+          <Button size="lg" nativeButton={false} render={<Link href="/dashboard/accounts" />}>
+            Connect an account
+          </Button>
+        }
+      />
     );
   }
 
+  const targets: PostTarget[] = accounts
+    .filter((a) => picked.includes(a.id))
+    .map((a) => ({
+      platform: a.platform,
+      account: a.display_name,
+      status: "scheduled",
+      when: when === "schedule" ? whenText(at) || "Pick a time" : when === "now" ? "Now" : "Draft",
+    }));
+
   return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
     <form onSubmit={submit} className="space-y-6">
       <Card className="gap-0 py-0">
         <CardContent className="p-0">
@@ -184,21 +230,22 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
 
       <fieldset>
         <legend className="text-sm font-semibold text-foreground">When</legend>
-        <div className="mt-2 flex flex-wrap items-center gap-2" role="radiogroup">
-          {(Object.keys(whenLabels) as When[]).map((key) => (
-            <Button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={when === key}
-              variant={when === key ? "secondary" : "outline"}
-              size="lg"
-              className={cn(when === key && "border-foreground")}
-              onClick={() => setWhen(key)}
-            >
-              {key === "draft" ? "Draft" : key === "schedule" ? "Later" : "Now"}
-            </Button>
-          ))}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <ButtonGroup role="radiogroup" aria-label="When">
+            {(Object.keys(whenLabels) as When[]).map((key) => (
+              <Button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={when === key}
+                variant={when === key ? "secondary" : "outline"}
+                size="lg"
+                onClick={() => setWhen(key)}
+              >
+                {key === "draft" ? "Draft" : key === "schedule" ? "Later" : "Now"}
+              </Button>
+            ))}
+          </ButtonGroup>
           {when === "schedule" && (
             <>
               <Label htmlFor="post-at" className="sr-only">Date and time</Label>
@@ -234,5 +281,20 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
         {busy ? "Working…" : whenLabels[when]}
       </Button>
     </form>
+
+    {/* Live preview (Kokonut ai-post): one row per account, characters against each network's limit. */}
+    <aside aria-label="Preview" className="lg:sticky lg:top-6">
+      <p className="mb-3 text-sm font-semibold text-foreground">Preview</p>
+      {targets.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">
+          Pick an account to see how the post looks on each network.
+        </p>
+      ) : (
+        <BlurFade key={targets.length === 0 ? "empty" : "post"}>
+          <AIPost label={text.trim().split("\n")[0].slice(0, 40) || "New post"} caption={text} targets={targets} className="max-w-none" />
+        </BlurFade>
+      )}
+    </aside>
+    </div>
   );
 }

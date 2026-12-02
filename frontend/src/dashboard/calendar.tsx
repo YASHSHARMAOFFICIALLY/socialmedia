@@ -1,5 +1,6 @@
 "use client";
 
+import { BlurFade } from "@/components/ui/blur-fade";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -43,7 +44,9 @@ export function CalendarPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-4xl text-foreground">Calendar</h1>
+      <BlurFade>
+        <h1 className="font-heading text-4xl text-foreground">Calendar</h1>
+      </BlurFade>
       {/* Toolbar after Studio Admin's calendar header: title and counts left, navigation right. */}
       <div className="mt-6 overflow-hidden rounded-md border">
         <div className="flex flex-col gap-3 border-b bg-sidebar p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -44,6 +44,9 @@ assert.equal(board.scheduled[0].at, "2026-12-05T09:00:00.000Z");
 assert.deepEqual(board.published.map((c) => c.postId), ["p2", "p1"], "newest first");
 assert.deepEqual(board.published.find((c) => c.postId === "p1")?.failedJobs, ["job-bsky"]);
 assert.ok(!Object.values(board).flat().some((c) => c.postId === "p3"), "cancelled hidden");
+assert.equal(board.scheduled[0].cancellable, true, "scheduled destinations can be cancelled");
+const due = buildBoard({ truncated: false, unscheduledDrafts: [], events: [event({ postId: "p9", status: "pending" })] }, []);
+assert.equal(due.scheduled[0].cancellable, false, "pending = already due, too late to cancel");
 assert.equal(platformName("facebook"), "Facebook");
 
 console.log("board ok");

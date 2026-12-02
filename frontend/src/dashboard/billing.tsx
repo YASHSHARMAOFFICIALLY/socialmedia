@@ -1,5 +1,6 @@
 "use client";
 
+import { BlurFade } from "@/components/ui/blur-fade";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +81,9 @@ export function BillingPage() {
 
   return (
     <div className="max-w-5xl">
-      <h1 className="font-heading text-4xl text-foreground">Plan and billing</h1>
+      <BlurFade>
+        <h1 className="font-heading text-4xl text-foreground">Plan and billing</h1>
+      </BlurFade>
       <div className="mt-6">
         {error ? (
           <ErrorState what="your plan" error={error} retry={retry} />

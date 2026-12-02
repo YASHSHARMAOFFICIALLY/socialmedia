@@ -38,6 +38,9 @@ export type Card = {
   at: string | null;
   /** Job ids of destinations that failed; shown on the card (a failure is never silent) and retried by id. */
   failedJobs: string[];
+  /** Some destination is still waiting for its time (status "scheduled"), so the schedule can be cancelled.
+   *  "pending" means it is already due and being sent: too late to cancel. */
+  cancellable: boolean;
 };
 
 export const columns: { key: ColumnKey; label: string; empty: string }[] = [
@@ -79,6 +82,7 @@ function addEvent(cards: Map<string, Card>, event: CalendarEvent) {
       networks: [network],
       at: event.at,
       failedJobs: event.status === "failed" ? [event.id] : [],
+      cancellable: event.status === "scheduled",
     });
     return;
   }
@@ -90,6 +94,9 @@ function addEvent(cards: Map<string, Card>, event: CalendarEvent) {
   }
   if (event.status === "failed") {
     existing.failedJobs.push(event.id);
+  }
+  if (event.status === "scheduled") {
+    existing.cancellable = true;
   }
 }
 
@@ -105,6 +112,7 @@ export function buildBoard(calendar: CalendarData, review: ReviewPost[]): Record
     networks: [],
     at: null,
     failedJobs: [],
+    cancellable: false,
   }));
   board.review = review.map((r) => ({
     postId: r.post_id,
@@ -112,6 +120,7 @@ export function buildBoard(calendar: CalendarData, review: ReviewPost[]): Record
     networks: [],
     at: null,
     failedJobs: [],
+    cancellable: false,
   }));
 
   const byColumnAndPost = new Map<string, Card>();

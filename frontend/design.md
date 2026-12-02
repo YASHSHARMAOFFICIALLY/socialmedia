@@ -113,5 +113,13 @@ Admin's calendar header, own grid instead of its FullCalendar dep), Analytics (S
 followers line, per-network and top-post tables in cards; only API "comparable" metrics are summed, each
 with its caveat), New post (one box: textarea + footer bar, account chips, Draft / Later / Now; backend
 validates per network and a rejected post stays a draft, retry updates the same post), and Accounts
-(connect by OAuth or credentials, reconnect, two-step disconnect). Charts: no draw-in animation. The session cookie is on
+(connect by OAuth or credentials, reconnect, two-step disconnect). Charts: no draw-in animation.
+Free registry parts in the app (docs/ui-library-review.md), recoloured from their blue to ink + brand orange:
+Kokonut `platform-picker` (Add a network; we added `unavailable` and a `renderForm` slot for credential
+networks), `ai-post` (composer live preview, per-network character limits from backend rules), `metric-card`
+(interactions gained by network, 7/30 days; shows "No earlier data" instead of a fake 0.0%),
+`stacked-empty-state` (every empty and signed-out state), `promise-toast` (every action: loading, done, the
+server's reason, Retry; side effects run inside the task so Retry repeats them). Magic UI `blur-fade` (page
+entrances) and `number-ticker` (KPIs). Board cards take Cult `kanban-board`'s motion and column icons, not its
+drag (a post can't move freely between states). All need only `motion`. The session cookie is on
 the API host, so the shell checks the session in the browser; signed-out visitors (or an expired session) stay on the page: same frame and sidebar, "Sign up" / "Log in" on the right of the header, a one-line "what this page is for" per section; login returns via ?next=.

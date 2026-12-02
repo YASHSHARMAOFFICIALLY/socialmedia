@@ -1,10 +1,14 @@
 "use client";
 
+import { BlurFade } from "@/components/ui/blur-fade";
+import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import MetricCard, { type MetricEvent } from "@/components/kokonutui/metric-card";
+import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { toMetricPoints, type Trend } from "./metric-points";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BrandGlyph } from "@/landing/components/brand-glyph";
 import { useApi } from "./api";
@@ -26,8 +30,13 @@ type PlatformSummary = {
 };
 
 type Overview = { range: { from: string; to: string }; platforms: PlatformSummary[]; totals: Total[] };
-type Point = { bucket: string; value: number | null };
-type Trend = { combined: Point[] | null; combinedNote: string | null };
+const DAY_MS = 86_400_000;
+const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+// 60 days: the chart's 30-day view compares with the 30 days before it.
+const trendRange = () => {
+  const now = Date.now();
+  return new URLSearchParams({ from: isoDay(now - 59 * DAY_MS), to: isoDay(now), grain: "day" }).toString();
+};
 
 type TopPost = {
   jobId: string;
@@ -53,7 +62,8 @@ export function AnalyticsPage() {
   const { current } = useWorkspaces();
   const base = current ? `/workspaces/${current.id}/analytics` : null;
   const overview = useApi<Overview>(base && `${base}/overview`);
-  const trend = useApi<Trend>(base && `${base}/trends?metric=followers`);
+  const [range] = useState(trendRange);
+  const trend = useApi<Trend>(base && `${base}/trends?metric=interactions&${range}`);
   const top = useApi<{ posts: TopPost[] }>(base && `${base}/top-posts?limit=5`);
 
   const error = overview.error ?? trend.error ?? top.error;
@@ -65,7 +75,9 @@ export function AnalyticsPage() {
 
   return (
     <div className="max-w-5xl">
-      <h1 className="font-heading text-4xl text-foreground">Analytics</h1>
+      <BlurFade>
+        <h1 className="font-heading text-4xl text-foreground">Analytics</h1>
+      </BlurFade>
       {overview.data && (
         <p className="mt-1 text-sm text-muted-foreground">
           {day(overview.data.range.from)} to {day(overview.data.range.to)}
@@ -77,9 +89,12 @@ export function AnalyticsPage() {
         ) : !overview.data || !trend.data || !top.data ? (
           <LoadingRows label="Loading your analytics" rows={4} />
         ) : overview.data.platforms.length === 0 ? (
-          <EmptyState title="No accounts connected yet">
-            Numbers show up here a day after you connect an account and publish.
-          </EmptyState>
+          <StackedEmptyState
+            title="No accounts connected yet"
+            description="Numbers show up here a day after you connect an account and publish."
+            actions={null}
+            className="rounded-2xl border border-dashed py-14"
+          />
         ) : (
           <Report overview={overview.data} trend={trend.data} top={top.data.posts} />
         )}
@@ -100,7 +115,7 @@ function Report({ overview, trend, top }: { overview: Overview; trend: Trend; to
         <KpiStrip tiles={tiles} followerChange={followerChange} />
       )}
 
-      {trend.combined && trend.combined.length > 1 && <FollowersChart points={trend.combined} note={trend.combinedNote} />}
+      <InteractionsCard trend={trend} top={top} />
       <NetworkTable platforms={overview.platforms} />
       <TopPosts posts={top} />
     </div>
@@ -119,7 +134,9 @@ function KpiStrip({ tiles, followerChange }: { tiles: Total[]; followerChange: n
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-2xl leading-none tracking-tight text-foreground tabular-nums">{fmt(t.total, compact)}</p>
+                <p className="text-2xl leading-none tracking-tight text-foreground tabular-nums">
+                  {t.total >= 10_000 ? fmt(t.total, compact) : <NumberTicker value={t.total} className="text-foreground" />}
+                </p>
                 {t.key === "followers" && followerChange !== 0 && <ChangeBadge value={followerChange} />}
               </div>
               {t.caveat && <p className="text-xs text-muted-foreground">{t.caveat.replace(/`/g, "")}</p>}
@@ -143,33 +160,28 @@ function ChangeBadge({ value }: { value: number }) {
   );
 }
 
-const chartConfig = { value: { label: "Followers", color: "var(--chart-1)" } } satisfies ChartConfig;
-
-function FollowersChart({ points, note }: { points: Point[]; note: string | null }) {
+function InteractionsCard({ trend, top }: { trend: Trend; top: TopPost[] }) {
+  const [now] = useState(() => Date.now());
+  const { segments, data } = toMetricPoints(trend, now, 60);
+  if (segments.length === 0) {
+    return null;
+  }
+  // Pins on the chart: the days your top posts went out.
+  const events: MetricEvent[] = top.map((post) => ({
+    date: post.publishedAt.slice(0, 10),
+    label: post.title?.trim() || post.preview?.trim() || "Post published",
+  }));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-sans text-base font-semibold">Followers, all networks</CardTitle>
-        {note && <CardDescription>{note}</CardDescription>}
-      </CardHeader>
-      <CardContent>
-      <ChartContainer config={chartConfig} aria-label="Followers per day, all networks" className="aspect-auto h-56 w-full">
-        <LineChart data={points} margin={{ left: 4, right: 12, top: 8 }}>
-          <CartesianGrid vertical={false} />
-          <XAxis dataKey="bucket" tickLine={false} axisLine={false} minTickGap={32} tickFormatter={day} />
-          <YAxis
-            width={44}
-            tickLine={false}
-            axisLine={false}
-            domain={["auto", "auto"]}
-            tickFormatter={(v: number) => compact.format(v)}
-          />
-          <ChartTooltip content={<ChartTooltipContent labelFormatter={(v) => day(String(v))} />} />
-          <Line dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
-        </LineChart>
-      </ChartContainer>
-      </CardContent>
-    </Card>
+    <MetricCard
+      label="Interactions gained"
+      segments={segments}
+      data={data}
+      events={events}
+      periods={[7, 30]}
+      defaultPeriod={30}
+      format="number"
+      className="max-w-none"
+    />
   );
 }
 
