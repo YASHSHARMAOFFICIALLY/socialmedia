@@ -1,6 +1,6 @@
 "use client";
 
-import useSWR from "swr";
+import useSWR, { type SWRConfiguration } from "swr";
 import { apiUrl } from "@/lib/site";
 
 // Signed-in API calls. The session is Better Auth's httpOnly cookie on the API host, so every call
@@ -47,10 +47,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** GET with SWR caching. `null` path = don't fetch yet (e.g. no workspace chosen). */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, options?: SWRConfiguration<T, ApiError>) {
   return useSWR<T, ApiError>(path, (p: string) => request<T>(p), {
     revalidateOnFocus: true,
     shouldRetryOnError: (error) => error.status === 0 || error.status >= 500,
+    ...options,
   });
 }
 

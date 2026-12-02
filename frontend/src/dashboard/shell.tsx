@@ -5,6 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChartLine, Check, CreditCard, ChevronsUpDown, PenSquare, Plug, SquareKanban } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimateIcon } from "@/components/animate-ui/icons/icon";
+import { SendIcon } from "@/components/animate-ui/icons/send";
+import { SquareKanbanIcon } from "@/components/animate-ui/icons/square-kanban";
+import { AlarmClockIcon } from "@/components/animate-ui/icons/alarm-clock";
+import { ChartLineIcon } from "@/components/animate-ui/icons/chart-line";
+import { PlugZapIcon } from "@/components/animate-ui/icons/plug-zap";
+import { BadgeCheckIcon } from "@/components/animate-ui/icons/badge-check";
 import {
   Sidebar,
   SidebarContent,
@@ -34,6 +41,7 @@ import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { CreateWorkspace } from "./create-workspace";
 import { ToastProvider } from "./toast";
+import { PublishingIsland } from "./publishing-island";
 
 // App frame, after Studio Admin's layout (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsible sidebar,
 // page header with the sidebar toggle. Signed out, the same frame shows every section with Log in / Sign up
@@ -41,41 +49,48 @@ import { ToastProvider } from "./toast";
 // Pages render only once there is a signed-in user and a workspace, so they never handle those cases.
 
 // Only screens that exist are listed (no links to pages that aren't built yet).
+// `icon` (lucide) draws the signed-out card; `Animated` (Animate UI) is the sidebar icon, played on row hover.
 const nav = [
   {
     href: "/dashboard/new",
     label: "New post",
     icon: PenSquare,
+    Animated: SendIcon,
     about: "Write once, pick your accounts, then save a draft, schedule it or publish now.",
   },
   {
     href: "/dashboard",
     label: "Posts",
     icon: SquareKanban,
+    Animated: SquareKanbanIcon,
     about: "Every post on one board: drafts, waiting for approval, scheduled and published.",
   },
   {
     href: "/dashboard/calendar",
     label: "Calendar",
     icon: CalendarDays,
+    Animated: AlarmClockIcon,
     about: "Your month at a glance, every network in your own time zone.",
   },
   {
     href: "/dashboard/analytics",
     label: "Analytics",
     icon: ChartLine,
+    Animated: ChartLineIcon,
     about: "Followers, interactions and your top posts across every network.",
   },
   {
     href: "/dashboard/accounts",
     label: "Accounts",
     icon: Plug,
+    Animated: PlugZapIcon,
     about: "Connect X, LinkedIn, Instagram, Threads, Bluesky and more.",
   },
   {
     href: "/dashboard/billing",
     label: "Plan and billing",
     icon: CreditCard,
+    Animated: BadgeCheckIcon,
     about: "Your plan, usage and invoices. Paid plans start with a free trial.",
   },
 ] as const;
@@ -100,21 +115,24 @@ type FrameProps = {
   sidebarFooter: ReactNode;
   title: string;
   headerRight?: ReactNode;
+  /** Centred in the header, floating over the page edge when it grows (the publishing island). */
+  headerCenter?: ReactNode;
   children: ReactNode;
 };
 
 // The one frame both signed-in and signed-out visitors see.
-function Frame({ sidebarTop, sidebarFooter, title, headerRight, children }: FrameProps) {
+function Frame({ sidebarTop, sidebarFooter, title, headerRight, headerCenter, children }: FrameProps) {
   return (
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar top={sidebarTop} footer={sidebarFooter} />
         <SidebarInset className="min-w-0">
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
+          <header className="relative flex h-12 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
             <p className="truncate text-sm text-muted-foreground">{title}</p>
             {headerRight && <div className="ml-auto flex items-center gap-2">{headerRight}</div>}
+            {headerCenter && <div className="absolute top-1 left-1/2 z-30 -translate-x-1/2">{headerCenter}</div>}
           </header>
           {children}
         </SidebarInset>
@@ -204,6 +222,7 @@ function WithWorkspace({ userLabel, children }: { userLabel: string; children: R
   return (
     <Frame
       title={current.name}
+      headerCenter={<PublishingIsland key={current.id} base={`/workspaces/${current.id}`} />}
       sidebarTop={<WorkspaceSwitcher workspaces={workspaces} current={current} />}
       sidebarFooter={footer}
     >
@@ -239,14 +258,16 @@ function AppSidebar({ top, footer }: SidebarProps) {
           <SidebarMenu>
             {nav.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  render={<Link href={item.href} />}
-                  isActive={pathname === item.href}
-                  tooltip={item.label}
-                >
-                  <item.icon aria-hidden />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
+                <AnimateIcon animateOnHover asChild>
+                  <SidebarMenuButton
+                    render={<Link href={item.href} />}
+                    isActive={pathname === item.href}
+                    tooltip={item.label}
+                  >
+                    <item.Animated aria-hidden />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </AnimateIcon>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>

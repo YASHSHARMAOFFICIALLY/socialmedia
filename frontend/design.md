@@ -121,5 +121,11 @@ networks), `ai-post` (composer live preview, per-network character limits from b
 `stacked-empty-state` (every empty and signed-out state), `promise-toast` (every action: loading, done, the
 server's reason, Retry; side effects run inside the task so Retry repeats them). Magic UI `blur-fade` (page
 entrances) and `number-ticker` (KPIs). Board cards take Cult `kanban-board`'s motion and column icons, not its
-drag (a post can't move freely between states). All need only `motion`. The session cookie is on
+drag (a post can't move freely between states). All need only `motion`.
+Animate UI (MIT + Commons Clause, fine inside the app): animated sidebar icons (send, square-kanban,
+alarm-clock, chart-line, plug-zap, badge-check) that play when the whole row is hovered, and Base UI tabs as
+the `Segmented` control (composer When, billing period and currency; arrow keys select). Its files are
+lint-ignored as vendored, like stageshow. Cult `dynamic-island` is the publishing island in the header:
+idle, next post, publishing now, just posted (10 min) or failed (last 24 h), polled every 15 s from the
+calendar; logic in island.ts with island.check.ts. Its squircle clip-path was removed (defs not shipped). The session cookie is on
 the API host, so the shell checks the session in the browser; signed-out visitors (or an expired session) stay on the page: same frame and sidebar, "Sign up" / "Log in" on the right of the header, a one-line "what this page is for" per section; login returns via ?next=.

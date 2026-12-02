@@ -5,13 +5,13 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { plans as sitePlans, trialDays } from "@/landing/pricing";
 import { cn } from "@/lib/utils";
 import { ApiError, send, useApi } from "./api";
 import { useWorkspaces } from "./workspace";
 import { ErrorState, LoadingRows } from "./states";
+import { Segmented } from "./segmented";
 
 // Plan, usage and checkout for the current workspace. Prices and limits come from the API (what Dodo
 // charges); only the one-line "who it's for" comes from the landing's pricing.ts.
@@ -336,27 +336,5 @@ function PlanPicker({ base, plans, currentKey, paying }: PickerProps) {
   );
 }
 
-type ToggleProps<T extends string> = {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-};
-
-function Toggle<T extends string>({ label, value, options, onChange }: ToggleProps<T>) {
-  return (
-    <ButtonGroup aria-label={label}>
-      {options.map(([key, text]) => (
-        <Button
-          key={key}
-          variant={value === key ? "secondary" : "outline"}
-          size="lg"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-        >
-          {text}
-        </Button>
-      ))}
-    </ButtonGroup>
-  );
-}
+// Billing period and currency: sliding segmented controls (Animate UI tabs).
+const Toggle = Segmented;

@@ -17,10 +17,10 @@ import { platformName } from "./board";
 import { ErrorState, LoadingRows } from "./states";
 import { postProblems, type Issue } from "./post-problems";
 import { errorLines, useToast } from "./toast";
+import { Segmented } from "./segmented";
 import AIPost, { type PostTarget } from "@/components/kokonutui/ai-post";
 import StackedEmptyState from "@/components/kokonutui/stacked-empty-state";
 import { BlurFade } from "@/components/ui/blur-fade";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Plug } from "lucide-react";
 
 // Write once, pick accounts, then save as draft, schedule or publish now. Layout after Kokonut's ai-prompt
@@ -231,21 +231,12 @@ function Composer({ base, accounts }: { base: string; accounts: Account[] }) {
       <fieldset>
         <legend className="text-sm font-semibold text-foreground">When</legend>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <ButtonGroup role="radiogroup" aria-label="When">
-            {(Object.keys(whenLabels) as When[]).map((key) => (
-              <Button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={when === key}
-                variant={when === key ? "secondary" : "outline"}
-                size="lg"
-                onClick={() => setWhen(key)}
-              >
-                {key === "draft" ? "Draft" : key === "schedule" ? "Later" : "Now"}
-              </Button>
-            ))}
-          </ButtonGroup>
+          <Segmented
+            label="When"
+            value={when}
+            options={[["draft", "Draft"], ["schedule", "Later"], ["now", "Now"]] as const}
+            onChange={setWhen}
+          />
           {when === "schedule" && (
             <>
               <Label htmlFor="post-at" className="sr-only">Date and time</Label>
