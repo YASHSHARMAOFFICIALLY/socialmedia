@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // Next's legacy polyfills, not needed by its own supported browsers. See src/lib/no-polyfills.ts.
+    resolveAlias: {
+      "next/dist/build/polyfills/polyfill-module": "./src/lib/no-polyfills.ts",
+      "../build/polyfills/polyfill-module": "./src/lib/no-polyfills.ts",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
