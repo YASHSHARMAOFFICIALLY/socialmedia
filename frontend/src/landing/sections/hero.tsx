@@ -32,14 +32,15 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="hero-title" className="relative overflow-x-clip">
       <div className="relative overflow-hidden bg-[#1d66cd]">
-        {/* Pre-built WebP files (public/hero, from hero-hills.jpg with cwebp -q 75), not next/image:
+        {/* Pre-built WebP files (public/hero, from hero-hills.jpg with cwebp -q 55), not next/image:
             on Workers /_next/image ran the Cloudflare Images transform on every request, 1.0-1.3 s
             before the desktop LCP could paint. The source is 1279px wide, so nothing larger exists.
-            Regenerate: cwebp -q 75 -resize <w> 0 public/hero-hills.jpg -o public/hero/hills-<w>.webp */}
+            q55 because most of the photo sits under the blur and tint; 768w is what phones pick (412px at 1.75x).
+            Regenerate: cwebp -q 55 -m 6 -resize <w> 0 public/hero-hills.jpg -o public/hero/hills-<w>.webp */}
         {/* eslint-disable-next-line @next/next/no-img-element -- static files, see above */}
         <img
           src="/hero/hills-1279.webp"
-          srcSet="/hero/hills-640.webp 640w, /hero/hills-960.webp 960w, /hero/hills-1279.webp 1279w"
+          srcSet="/hero/hills-640.webp 640w, /hero/hills-768.webp 768w, /hero/hills-960.webp 960w, /hero/hills-1279.webp 1279w"
           sizes="100vw"
           width={1279}
           height={720}
