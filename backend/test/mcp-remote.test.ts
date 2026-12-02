@@ -121,6 +121,7 @@ describe("remote MCP: /mcp endpoint, tokens, device flow", async () => {
     expect(linked.text).not.toContain("postrally-cli");
     expect(linked.text).toContain('name="user_code"');
     const page = await owner.agent.post("/mcp/device/review").type("form").send({ user_code: start.user_code });
+    expect((await owner.agent.post("/mcp/device/review").type("form").send({ user_code: ` ${start.user_code.replace("-", " ").toLowerCase()} ` })).text).toContain("analytics:read");   // typed without the dash, lower case
     expect(page.text).toContain("analytics:read");
     expect(page.text).toContain("not verified");
     expect(page.text).toContain(ws);
@@ -204,6 +205,19 @@ describe("remote MCP: /mcp endpoint, tokens, device flow", async () => {
       const r1 = await request(t.app).post("/mcp/token").type("form").send({ grant_type: "refresh_token", refresh_token: tok.body.refresh_token });
       expect(r1.status).toBe(200);
       expect((await t.db.query("SELECT 1 FROM mcp_grants WHERE kind = 'oauth'")).rowCount).toBeGreaterThanOrEqual(1);
+    });
+
+    it("housekeeping keeps a client that still has a live grant, however old, and drops idle ones; a same-named client does not count", async () => {
+      const { createMcpAuth } = await import("../src/modules/mcp/mcp.auth.js");
+      const { owner, ws } = await world(t, ["x"]);
+      const used = "dsc_used_client", idle = "dsc_idle_client";   // inserted directly: /mcp/register is rate limited per IP
+      await t.db.query("INSERT INTO mcp_clients (client_id, name, redirect_uris) VALUES ($1,'Cursor',$3), ($2,'Cursor',$3)", [used, idle, [REDIRECT]]);
+      const code = codeFrom((await approve(owner, used, ws)).text).searchParams.get("code")!;
+      expect((await exchange(code, used)).status).toBe(200);
+      await t.db.query("UPDATE mcp_clients SET created_at = now() - interval '200 days' WHERE client_id = ANY($1)", [[used, idle]]);
+      await t.db.query("UPDATE mcp_grants SET created_at = now() - interval '200 days' WHERE client_id = $1", [used]);
+      await createMcpAuth({ db: t.db, workspaces: undefined as never }).purge();
+      expect((await t.db.query<{ client_id: string }>("SELECT client_id FROM mcp_clients WHERE client_id = ANY($1)", [[used, idle]])).rows.map((r) => r.client_id)).toEqual([used]);
     });
 
     it("rejects unknown clients, unregistered redirects, missing PKCE, non-admins, cross-site posts; deny returns access_denied", async () => {
