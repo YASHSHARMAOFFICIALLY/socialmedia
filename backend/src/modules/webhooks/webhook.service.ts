@@ -112,7 +112,9 @@ export function createWebhookService(deps: { db: Db; workspaces: WorkspaceServic
           WHERE d.id IN (SELECT id FROM webhook_deliveries WHERE status = 'pending' AND next_attempt_at <= now() ORDER BY next_attempt_at LIMIT $1 FOR UPDATE SKIP LOCKED) AND e.id = d.endpoint_id
           RETURNING d.id, d.endpoint_id, d.payload, d.attempts, e.url, e.secret_enc, d.workspace_id, d.event_type, e.failure_streak`, [limit]))).rows;
       let delivered = 0, failed = 0;
-      for (const d of due) {
+      // A few at a time: one slow receiver (10 s timeout each) must not hold up every other workspace's events.
+      // ponytail: fixed at 4, under the Worker limit of 6 simultaneous connections.
+      const deliver = async (d: (typeof due)[number]) => {
         const body = JSON.stringify(d.payload);
         const ts = Math.floor(Date.now() / 1000);
         let status = 0, error: string | null = null;
@@ -124,6 +126,7 @@ export function createWebhookService(deps: { db: Db; workspaces: WorkspaceServic
             body,
           });
           status = res.status;
+          void res.body?.cancel().catch(() => {});                     // the answer's body is never read: free the connection
           if (res.status < 200 || res.status >= 300) error = `receiver answered ${res.status}`;
         } catch (e) { error = `delivery failed: ${(e as Error).name === "TimeoutError" ? "timeout" : (e as Error).message.slice(0, 120)}`; }
         const attempts = d.attempts + 1;
@@ -132,7 +135,7 @@ export function createWebhookService(deps: { db: Db; workspaces: WorkspaceServic
             await q.query("UPDATE webhook_deliveries SET status = 'delivered', attempts = $2, last_status = $3, last_error = NULL, delivered_at = now() WHERE id = $1", [d.id, attempts, status]);
             await q.query("UPDATE webhook_endpoints SET failure_streak = 0 WHERE id = $1", [d.endpoint_id]);
           });
-          delivered++; continue;
+          delivered++; return;
         }
         const gone = status === 410;                                   // receiver says the endpoint is permanently gone
         const exhausted = attempts > BACKOFF_S.length;
@@ -146,7 +149,11 @@ export function createWebhookService(deps: { db: Db; workspaces: WorkspaceServic
             await q.query("UPDATE webhook_deliveries SET attempts = $2, last_status = $3, last_error = $4, next_attempt_at = now() + make_interval(secs => $5) WHERE id = $1", [d.id, attempts, status || null, error, BACKOFF_S[attempts - 1]]);
           }
         });
-      }
+      };
+      const queue = [...due];
+      await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+        for (let d = queue.shift(); d; d = queue.shift()) await deliver(d);
+      }));
       return { due: due.length, delivered, failed };
     },
     async purge() { return (await db.query("DELETE FROM webhook_deliveries WHERE created_at < now() - interval '30 days' AND status <> 'pending'")).rowCount; },
