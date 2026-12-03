@@ -19,7 +19,7 @@ const code = Geist_Mono({
 
 const homeTitle = "PostRally: Social Media Scheduler for 11 Networks";
 const homeDescription =
-  "Write one post, tailor it for Instagram, X, LinkedIn, YouTube, TikTok and 6 more networks, schedule it in any timezone and run it from Claude or ChatGPT.";
+  "Write one post, tailor it for Instagram, X, LinkedIn, YouTube, Threads and 6 more networks, schedule it in any timezone and run it from Claude or ChatGPT.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

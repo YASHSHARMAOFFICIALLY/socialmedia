@@ -16,6 +16,8 @@ export type SeoPage = {
   steps?: string[];
   /** Networks only: the platform approval public posting still waits on. Remove once it is granted. */
   review?: string;
+  /** Networks only: production has no app keys yet, so nobody can connect it. */
+  soon?: boolean;
 };
 
 export const integrations: SeoPage[] = [
@@ -148,6 +150,7 @@ const channelList: SeoPage[] = [
     title: "Pinterest pin scheduler",
     description: "Image and video pins, with titles and descriptions checked against Pinterest's limits.",
     review: "Pinterest grants Standard access",
+    soon: true,
     points: ["Image and video pins.", "Title, description, link and alt text checked against Pinterest's limits.", "Pin stats collected automatically."],
   },
   {
@@ -157,6 +160,7 @@ const channelList: SeoPage[] = [
     title: "TikTok video scheduler",
     description: "TikTok videos with captions, and their stats next to your other networks.",
     review: "TikTok's app audit",
+    soon: true,
     points: ["Video posts with captions.", "Video stats collected automatically."],
   },
   {
@@ -188,7 +192,12 @@ const channelList: SeoPage[] = [
 // Built and tested against mocked APIs, but public posting needs each platform's approval first
 // (backend/docs/PROGRESS.md Phase 12, backend/docs/integrations.md gates). Until an approval is
 // confirmed, the page, its description, FAQ and Markdown say so instead of "publishes".
-const pendingNote = (p: SeoPage) => `Public posting opens after ${p.review}.`;
+const pendingNote = (p: SeoPage) => {
+  if (p.soon) {
+    return `Coming soon: you can't connect a ${p.name} account yet.`;
+  }
+  return `Public posting opens after ${p.review}.`;
+};
 
 export const channels: SeoPage[] = channelList.map((p) => {
   if (!p.review) return p;
@@ -199,9 +208,14 @@ export const channels: SeoPage[] = channelList.map((p) => {
   };
 });
 
-const pendingNames = channels.filter((p) => p.review).map((p) => p.name);
-const pendingList = `${pendingNames.slice(0, -1).join(", ")} and ${pendingNames.at(-1)}`;
-export const approvalNote = `Public posting to ${pendingList} opens once each platform approves PostRally's app.`;
+const listNames = (names: string[]) => `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+const pendingNames = channels.filter((p) => p.review && !p.soon).map((p) => p.name);
+export const comingSoon = channels.filter((p) => p.soon).map((p) => p.name);
+export const comingSoonNote = `${listNames(comingSoon)} are coming soon.`;
+export const approvalNote = [
+  `Public posting to ${listNames(pendingNames)} opens once each platform approves PostRally's app.`,
+  comingSoonNote,
+].join(" ");
 
 // /vs/<slug> comparison pages. Rules: only facts we checked (sources listed on each page, checked on
 // the date below); pricing *models* only, never prices, because third-party price lists disagree and
@@ -361,6 +375,9 @@ export function integrationFaqs(p: SeoPage): Faq[] {
 
 function channelPublishAnswer(p: SeoPage): string {
   const onTime = `goes out at the time you set, in your timezone, with no reminder to post it by hand.`;
+  if (p.soon) {
+    return `Not yet. ${p.name} is coming soon, so you can't connect an account today.`;
+  }
   if (!p.review) return `Yes. A scheduled ${p.name} post ${onTime}`;
   return `Not for public posts yet. The ${p.name} integration is built, and public posting opens after ${p.review}. After that, a scheduled post ${onTime}`;
 }

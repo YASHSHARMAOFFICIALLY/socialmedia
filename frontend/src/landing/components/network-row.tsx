@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { platforms } from "../content";
+import { comingSoon, comingSoonNote } from "../seo-pages";
 import { networkLogos } from "./network-logos";
 
 // The eleven networks as white app-icon tiles (Sheltered style): "lands everywhere", shown.
@@ -13,13 +14,14 @@ const tileClass =
   "network-tile grid place-items-center bg-white/95 shadow-[0_4px_14px_rgb(4_40_90/0.16),inset_0_0_0_1px_rgb(0_0_0/0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5";
 
 function Tile({ name, index, from }: { name: string; index: number; from: string }) {
+  const label = comingSoon.includes(name) ? `${name} (coming soon)` : name;
   return (
     <li
-      title={name}
+      title={label}
       className={`${tileClass} size-11 rounded-[13px] sm:size-14 sm:rounded-[16px]`}
       style={{ animationDelay: `${TIMING.first + index * TIMING.stagger}ms`, "--tile-from": from } as CSSProperties}
     >
-      <svg viewBox="0 0 24 24" className="size-6 sm:size-7" role="img" aria-label={name}>
+      <svg viewBox="0 0 24 24" className="size-6 sm:size-7" role="img" aria-label={label}>
         <path d={networkLogos[name].path} fill={networkLogos[name].color} />
       </svg>
     </li>
@@ -51,6 +53,9 @@ export function NetworkRow() {
           <Tile key={name} name={name} index={i} from="0 18px" />
         ))}
       </ul>
+      <p className="mx-auto mt-3 w-fit rounded-full bg-white/95 px-3 py-1 text-sm text-ink">
+        {comingSoonNote}
+      </p>
     </>
   );
 }

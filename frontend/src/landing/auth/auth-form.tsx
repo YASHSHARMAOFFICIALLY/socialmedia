@@ -17,6 +17,9 @@ type Provider = "google" | "microsoft"; // Microsoft = Outlook, Hotmail, Live an
 const PROVIDER_NAME: Record<Provider, string> = { google: "Google", microsoft: "Microsoft" };
 const socialButton = "inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60";
 const AFTER_AUTH = "/dashboard";
+// The button only works once the API has MICROSOFT_CLIENT_ID and _SECRET. Then set this in
+// .env.production and redeploy.
+const microsoftEnabled = process.env.NEXT_PUBLIC_MICROSOFT_SIGN_IN === "true";
 
 type AuthResponse = { code?: string; token?: string; url?: string };
 
@@ -227,15 +230,17 @@ function SocialButtons({ busy, onPick }: { busy: "form" | Provider | null; onPic
         </svg>
         {busy === "google" ? "Opening Google…" : "Continue with Google"}
       </button>
-      <button type="button" onClick={() => onPick("microsoft")} disabled={busy !== null} className={`mt-3 ${socialButton}`}>
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5">
-          <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
-          <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
-          <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
-          <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
-        </svg>
-        {busy === "microsoft" ? "Opening Microsoft…" : "Continue with Microsoft"}
-      </button>
+      {microsoftEnabled && (
+        <button type="button" onClick={() => onPick("microsoft")} disabled={busy !== null} className={`mt-3 ${socialButton}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5">
+            <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
+            <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
+            <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
+            <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
+          </svg>
+          {busy === "microsoft" ? "Opening Microsoft…" : "Continue with Microsoft"}
+        </button>
+      )}
     </>
   );
 }
