@@ -7,7 +7,7 @@ import { trialDays } from "@/landing/pricing";
 import { LegalPage } from "@/landing/legal-page";
 
 const pageTitle = `Refund and Cancellation Policy | ${name}`;
-const pageDescription = `How the ${trialDays}-day trial, cancelling and refunds work on ${name}.`;
+const pageDescription = `How the ${trialDays}-day free trial works on ${name}, how to cancel a paid plan, when refunds are given and how to ask for one.`;
 
 export const metadata: Metadata = {
   title: pageTitle,

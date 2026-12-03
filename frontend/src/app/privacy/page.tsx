@@ -5,7 +5,7 @@ import { productName as name } from "@/landing/content";
 import { LegalPage } from "@/landing/legal-page";
 
 const pageTitle = `Privacy Policy | ${name}`;
-const pageDescription = `What ${name} collects, why, who processes it and how to delete it.`;
+const pageDescription = `What ${name} collects, how it is used and protected, which providers process it, how long it is kept and how to delete it.`;
 
 export const metadata: Metadata = {
   title: pageTitle,

@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/vs/[slug]">): Pro
   const { slug } = await params;
   const page = comparisons.find((p) => p.slug === slug);
   if (!page) return {};
-  const title = `${page.title}: pricing model, networks and AI assistants`;
+  const title = `${page.title}: pricing, networks and AI assistants`;
   const path = `/vs/${page.slug}`;
   return {
     title,
