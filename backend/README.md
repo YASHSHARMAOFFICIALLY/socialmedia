@@ -17,7 +17,7 @@ export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$DATABASE_URL
 npm run dev                             # http://localhost:8787  (/docs = Swagger UI)
 ```
 
-* Production: `docs/deployment.md` (requires Workers Paid; never deployed yet — see its verification checklist)
+* Production: `docs/deployment.md` (requires Workers Paid; live since November 2026, last deployed 4 Dec 2026 (https://api.postrally.app))
 * Architecture: `docs/architecture.md` · Schema: `docs/database-schema.md` · API: `docs/api-documentation.md`
 * Platform capabilities, API limits and external approval gates: `docs/integrations.md`
 * Progress, decisions, known limitations: `docs/PROGRESS.md`

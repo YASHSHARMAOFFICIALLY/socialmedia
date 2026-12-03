@@ -71,7 +71,7 @@
 - Reports: asynchronous CSV exports (post / account / campaign / platform comparison / historical), RFC 4180 + formula-injection guard, empty cell = unavailable, 7-day retention, `reports:export` permission. PDF not implemented (planned).
 - Webhook notifications: built later (outbound webhooks with HMAC signing, retries, SSRF guard).
 
-## Phase 10 — Hardening and deployment: DONE (code, tests, docs). NOT deployed.
+## Phase 10 — Hardening and deployment: DONE. Deployed to production (latest 4 Dec 2026).
 - Security: Postgres-backed rate limiter on abuse-prone endpoints (fails open on DB outage) + Better Auth database rate limits (sign-in 5/min, sign-up 10/h, ...); Origin guard against cross-site state changes; `Cache-Control: no-store` on API responses; body-parser errors map to 413/400 (found by the sweep); media endpoints authorize before revealing configuration (found by the sweep).
 - Automated guard rails (they fail the build): authorization sweep of EVERY documented endpoint as anonymous / stranger / read-only member; SQL-safety scan (only constant column lists may be interpolated into SQL); log redaction test; hard-coded-secret scan; N+1 guard on list endpoints; index audit that replays the application's real statements through EXPLAIN (found a missing index and a wasteful per-minute UPDATE; negative control verified).
 - Failure tests: DB outage (clean 500s, no internals, auto-recovery), sweeps survive outages and catch up, publish is atomic under mid-transaction failure, analytics failures cannot affect publishing.
