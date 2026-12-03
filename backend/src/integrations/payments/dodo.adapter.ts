@@ -8,7 +8,23 @@ import { ProviderError, WebhookSignatureError, type PaymentProvider, type Provid
 const STATUS: Record<string, ProviderSubStatus> = { pending: "pending", active: "active", past_due: "past_due", on_hold: "on_hold", paused: "on_hold", cancelled: "canceled", failed: "canceled", expired: "expired" };
 const TOLERANCE_S = 300;
 
-export function createDodoProvider(o: { apiKey: string; webhookKey: string; mode?: "test" | "live"; fetch?: typeof fetch; now?: () => number }): PaymentProvider {
+type DodoOptions = {
+  apiKey: string;
+  webhookKey: string;
+  mode?: "test" | "live";
+  fetch?: typeof fetch;
+  now?: () => number;
+  log?: { warn: (details: object, message: string) => void };
+};
+
+// Only Dodo's own code and message: the rest of an error body can echo the customer's details.
+async function rejectionDetails(res: Response): Promise<{ code: string | undefined; reason: string | undefined }> {
+  const body = (await res.json().catch(() => ({}))) as { code?: unknown; message?: unknown };
+  const clip = (value: unknown) => (typeof value === "string" ? value.slice(0, 300) : undefined);
+  return { code: clip(body.code), reason: clip(body.message) };
+}
+
+export function createDodoProvider(o: DodoOptions): PaymentProvider {
   const base = o.mode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
   const f = o.fetch ?? fetch;
   const now = o.now ?? (() => Date.now());
@@ -18,7 +34,12 @@ export function createDodoProvider(o: { apiKey: string; webhookKey: string; mode
     let res: Response;
     try { res = await f(`${base}${path}`, { method, headers: { authorization: `Bearer ${o.apiKey}`, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); }
     catch { throw new ProviderError(502, "Payment provider unreachable"); }
-    if (!res.ok) throw new ProviderError(res.status >= 500 ? 502 : res.status === 404 ? 404 : 400, `Payment provider rejected the request (${res.status})`);
+    if (!res.ok) {
+      const details = { status: res.status, method, path: path.split("?")[0], ...(await rejectionDetails(res)) };
+      o.log?.warn(details, "Payment provider rejected the request");
+      const status = res.status >= 500 ? 502 : res.status === 404 ? 404 : 400;
+      throw new ProviderError(status, `Payment provider rejected the request (${res.status})`);
+    }
     return (res.status === 204 ? {} : await res.json()) as T;
   }
 
