@@ -6,7 +6,7 @@ import { productName as name } from "@/landing/content";
 import { LegalPage } from "@/landing/legal-page";
 
 const pageTitle = `Terms of Service | ${name}`;
-const pageDescription = `The rules for using ${name}, the social media scheduler.`;
+const pageDescription = `The rules for using ${name}, the social media scheduler: your account, acceptable use, your content, billing and ending your use.`;
 
 export const metadata: Metadata = {
   title: pageTitle,

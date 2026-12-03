@@ -4,6 +4,7 @@ import { mdAlt } from "@/lib/ai-pages";
 import { shareTags } from "@/lib/seo";
 import { SiteHeader } from "@/landing/sections/site-header";
 import { SiteFooter } from "@/landing/sections/site-footer";
+import { Breadcrumbs } from "@/landing/components/breadcrumbs";
 import { gutter } from "@/landing/components/layout";
 import { PageFaq } from "@/landing/components/page-extras";
 import { PricingTable } from "@/landing/pricing-table";
@@ -36,7 +37,12 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <SiteHeader solid />
       <main className={`${gutter} pt-36 pb-24 sm:pt-44 sm:pb-32`}>
-        <p className="text-sm font-medium text-muted">Pricing</p>
+        <Breadcrumbs
+          items={[
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+          ]}
+        />
         <h1 className="mt-4 max-w-3xl font-heading text-heading text-ink">
           Start free. Try any paid plan for {trialDays} days.
         </h1>

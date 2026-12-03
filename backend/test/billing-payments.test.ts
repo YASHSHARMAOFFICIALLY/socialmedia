@@ -219,6 +219,27 @@ describe("billing payments (Dodo adapter, mocked HTTP)", async () => {
   });
 });
 
+describe("Dodo adapter errors", () => {
+  it("logs Dodo's code and message on a rejected request, and keeps them out of the thrown error", async () => {
+    const warnings: unknown[] = [];
+    const rejection = { code: "PRODUCT_NOT_FOUND", message: "Product pdt_x does not exist", echo: "a@b.co" };
+    const fetchImpl = (async () => new Response(JSON.stringify(rejection), { status: 422 })) as unknown as typeof fetch;
+    const provider = createDodoProvider({
+      apiKey: API_KEY,
+      webhookKey: SECRET,
+      fetch: fetchImpl,
+      log: { warn: (details: unknown) => warnings.push(details) },
+    });
+
+    const checkout = provider.createCheckout({ productId: "pdt_x", email: "a@b.co", returnUrl: "u", metadata: {} });
+
+    await expect(checkout).rejects.toThrow("Payment provider rejected the request (422)");
+    expect(warnings).toEqual([
+      { status: 422, method: "POST", path: "/checkouts", code: "PRODUCT_NOT_FOUND", reason: "Product pdt_x does not exist" },
+    ]);
+  });
+});
+
 describe("payments not configured", async () => {
   const t = await createTestApp([], { payments: null });
   afterAll(t.close);

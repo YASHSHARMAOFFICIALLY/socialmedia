@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local build output from `npm run deploy` and `wrangler`.
+    ".open-next/**",
+    ".wrangler/**",
     // Vendored stageshow kit (MIT, benjitaylor/skills): kept as shipped so it can be updated.
     "src/landing/stageshow/kit/**",
     // Vendored Animate UI (MIT + Commons Clause, animate-ui.com), same reason. Only change: the old

@@ -1,7 +1,7 @@
 # Deployment (Cloudflare Workers + Neon Postgres)
 
-> Status: **never deployed**. Everything below follows Cloudflare/Neon documentation but has not been run against a live account.
-> First deploy checklist at the bottom lists what to verify.
+> Status: **live since November 2026, last deployed 4 Dec 2026 (https://api.postrally.app)**. Migrations are applied through `0034`.
+> The checklist at the bottom is only partly verified: no post, upload or payment has run on production.
 
 ## Components
 | Concern | Service | Notes |

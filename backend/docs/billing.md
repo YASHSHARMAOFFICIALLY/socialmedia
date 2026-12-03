@@ -3,7 +3,7 @@
 Provider-independent billing, one provider adapter so far: **Dodo Payments** (Razorpay was dropped; the `PaymentProvider` port keeps others possible). Billing is **per workspace**. Money is **integer minor units** (paise / cents) plus an ISO currency, never floats.
 
 ## Status (read first)
-- Built and tested against **mocked HTTP** that follows Dodo's published API (checked against their docs and OpenAPI, 2026-11). **Never run against the Dodo sandbox.** Before charging anyone: create test products, set keys, walk the checklist at the bottom.
+- Built and tested against **mocked HTTP** that follows Dodo's published API (checked against their docs and OpenAPI, 2026-11). **Never run against the Dodo sandbox. On production, checkout fails with a provider 422 (4 Dec 2026).** Before charging anyone: create test products, set keys, walk the checklist at the bottom.
 - Plan prices and limits seeded by migration `0022` are **placeholders**. Publish real ones with the operator endpoint (below). Existing subscribers stay on their plan version.
 - Dodo payload field names for `payment.*` events (`payment_id`, `subscription_id`, `total_amount`, `currency`) come from partial docs. Subscription state never depends on them (see "Webhook pipeline"); only the payments list does, and it stores `NULL` instead of guessing.
 
