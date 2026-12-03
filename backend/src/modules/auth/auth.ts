@@ -92,6 +92,9 @@ export function createAuth(db: Db, cfg: Config, mailer: Mailer) {
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test", storage: "database", window: 60, max: 100,
       customRules: {
+        // Read-only and asked on every page view by signed-in users. The database limiter cost two
+        // extra Worker -> Neon round trips per call (docs/perf-audit-2026-11-30.md); edge rate limiting covers abuse.
+        "/get-session": false,
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-in/username": { window: 60, max: 5 },
         "/sign-up/email": { window: 3600, max: 10 },

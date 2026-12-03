@@ -1,0 +1,10 @@
+{
+  "name": "perf-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "playwright": "1.57",
+    "ws": "^8.18.0"
+  }
+}

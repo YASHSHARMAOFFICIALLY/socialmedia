@@ -75,8 +75,9 @@ export function AnalyticsDemo() {
               ))}
               <div className="ad2-row ad2-row--total">
                 <span>All networks</span>
-                <span><Count value={s.likes} /></span>
-                <span><Count value={s.comments} /></span>
+                {/* A total shows only once it has its value: a rolling 0 read as "no comments" (audit D-8). */}
+                <span>{s.likes > 0 && <Count value={s.likes} />}</span>
+                <span>{s.comments > 0 && <Count value={s.comments} />}</span>
                 <span>
                   <span className="ad2-pill" data-target="pill" data-on={s.pill || undefined}>Not added up</span>
                 </span>

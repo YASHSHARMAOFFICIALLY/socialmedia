@@ -9,10 +9,11 @@ RHYTHM 2, MOTION 2 (hero story plays once, page is calm).
 
 ## Hero: the story in one picture
 Full-bleed photo: green hills, wildflowers, big cloudy sky ("Wide Cinematic Surreal Landscape",
-imageory.in, public/hero-hills.jpg, 1279x720). White headline in the sky. The eleven networks sit in one
-row of white app-icon tiles under the button below 1280px; from 1280px up they are named tags (brand-colour
-icon + name) scattered left and right of the text in a zigzag, five each side (Telegram stays in the
-screen-reader list and the smaller-screen row), flying out of the composer screen on load.
+imageory.in, public/hero-hills.jpg, 1279x720). White headline in the sky, with the category line under it
+("Social media scheduler for Instagram, X, LinkedIn and 8 more networks."). The eleven networks sit in one
+quiet row of white app-icon tiles under the button at every width (2 Dec 2026: the scattered named tags
+outshouted the headline and left Telegram out). The hero is short enough that the top half of the composer
+shows above the fold at 1280x720.
 Birds glide across the top (sky-life.tsx).
 
 Readability (distribution.studio technique): the photo goes soft-focus behind the text (backdrop blur 18px in
@@ -61,13 +62,14 @@ The site has one theme: pure white, no dark mode (`dark:` only matches a `.dark`
   "FREE · V0.1.0 · 473 KB" line, used once).
 
 ## Below the hero
-Ribbon order: "What is PostRally?" (the composer screen hangs from the hero above it), then split text + screen sections,
+Hero (composer hangs from it), then the "Try it" bento, split text + screen sections,
 TapMac card grid, plain feature list, FAQ (title left, questions right), footer. Cards: white, hairline
 border, no shadow. Product screens are the only elements with a shadow.
 
 ## Motion
 Hero: planes fly once on load and billboards light as each lands, a few stars twinkle. Off with
 reduced motion (billboards show lit). Page: Lenis smooth scroll and hover colours only.
+Analytics demo totals stay blank until they have their value (a rolling 0 read as "no comments").
 
 ## Footer and search pages
 Postiz/Ribbon SEO footer, light: brand block with "Ask AI about PostRally" (ChatGPT, Claude, Perplexity,
@@ -98,3 +100,32 @@ Don't use the stickers of real people or other studios' characters.
 ## Phone check (375px)
 Home, login, signup, integration, network and compare pages: no sideways scroll; tap targets
 at least 40px.
+
+## Signed-in app (/dashboard)
+Layout after Studio Admin (arhamkhnz/next-shadcn-admin-dashboard, MIT): collapsible shadcn sidebar
+(base-nova, so base-ui like the rest of the site, not Studio's Radix files), workspace switcher on top,
+thin header with the sidebar toggle. Same white page and Inter/Instrument Serif type as the landing.
+`.app-theme` (globals.css) gives shadcn its own meaning of `muted` (light surface, not the landing's grey
+text) and makes primary buttons ink: white on the orange brand is 3.76:1, under AA. Orange stays for small marks.
+Screens: Posts (read-only board: Drafts, In review = pending approval requests, Scheduled, Published,
+30 days either side of today), Calendar (month grid on md+, agenda list on phones; toolbar after Studio
+Admin's calendar header, own grid instead of its FullCalendar dep), Analytics (Studio Admin KPI strip,
+followers line, per-network and top-post tables in cards; only API "comparable" metrics are summed, each
+with its caveat), New post (one box: textarea + footer bar, account chips, Draft / Later / Now; backend
+validates per network and a rejected post stays a draft, retry updates the same post), and Accounts
+(connect by OAuth or credentials, reconnect, two-step disconnect). Charts: no draw-in animation.
+Free registry parts in the app (docs/ui-library-review.md), recoloured from their blue to ink + brand orange:
+Kokonut `platform-picker` (Add a network; we added `unavailable` and a `renderForm` slot for credential
+networks), `ai-post` (composer live preview, per-network character limits from backend rules), `metric-card`
+(interactions gained by network, 7/30 days; shows "No earlier data" instead of a fake 0.0%),
+`stacked-empty-state` (every empty and signed-out state), `promise-toast` (every action: loading, done, the
+server's reason, Retry; side effects run inside the task so Retry repeats them). Magic UI `blur-fade` (page
+entrances) and `number-ticker` (KPIs). Board cards take Cult `kanban-board`'s motion and column icons, not its
+drag (a post can't move freely between states). All need only `motion`.
+Animate UI (MIT + Commons Clause, fine inside the app): animated sidebar icons (send, square-kanban,
+alarm-clock, chart-line, plug-zap, badge-check) that play when the whole row is hovered, and Base UI tabs as
+the `Segmented` control (composer When, billing period and currency; arrow keys select). Its files are
+lint-ignored as vendored, like stageshow. Cult `dynamic-island` is the publishing island in the header:
+idle, next post, publishing now, just posted (10 min) or failed (last 24 h), polled every 15 s from the
+calendar; logic in island.ts with island.check.ts. Its squircle clip-path was removed (defs not shipped). The session cookie is on
+the API host, so the shell checks the session in the browser; signed-out visitors (or an expired session) stay on the page: same frame and sidebar, "Sign up" / "Log in" on the right of the header, a one-line "what this page is for" per section; login returns via ?next=.

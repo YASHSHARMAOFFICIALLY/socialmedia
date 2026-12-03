@@ -1,22 +1,20 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/site";
+import { privateRoutes, siteUrl } from "@/lib/site";
 
-// AI search, user fetchers and the four big model trainers are allowed, so models learn what PostRally is.
-// Bulk scrapers stay blocked. Change here and in ai.txt together.
-const aiAllowed = [
+// Every crawler may read the public pages, AI search, user fetchers and model trainers included, so
+// assistants can cite PostRally and models learn what it is. Private paths are closed to all.
+// Agents: /llms.txt is the site map, /ai.txt the usage policy. Change here and in ai.txt together.
+const aiCrawlers = [
   "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
   "GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended",
+  "CCBot", "Bytespider", "Meta-ExternalAgent",
 ];
-const aiBlocked = ["CCBot", "Bytespider", "Meta-ExternalAgent"];
-// /md/ twins are noindex copies; the rest are signed-in or admin screens.
-const privateRoutes = ["/md/", "/admin", "/accounts"];
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: privateRoutes },
-      { userAgent: aiAllowed, allow: "/", disallow: privateRoutes },
-      { userAgent: aiBlocked, disallow: "/" },
+      { userAgent: aiCrawlers, allow: "/", disallow: privateRoutes },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
   };

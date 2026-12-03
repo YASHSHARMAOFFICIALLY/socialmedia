@@ -18,6 +18,11 @@ const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const secret = (prefix: string) => `${prefix}_${randomBytes(32).toString("base64url")}`;
 const userCode = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("").replace(/^(.{4})(.{4})$/, "$1-$2");
+/** What the user typed: any case, with or without the dash or spaces. */
+export const normalizeUserCode = (raw: string) => {
+  const c = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+};
 const normalizeScopes = (scopes: readonly string[]) => {
   const bad = scopes.filter((s) => !(SCOPES as readonly string[]).includes(s));
   if (bad.length) throw badRequest(`Unknown scope: ${bad[0]}`);
@@ -45,7 +50,7 @@ export class OAuthError extends AppError {
 
 export interface AuthorizeQuery { client_id?: string | undefined; redirect_uri?: string | undefined; response_type?: string | undefined; code_challenge?: string | undefined; code_challenge_method?: string | undefined; scope?: string | undefined }
 
-export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
+export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService; defer?: ((p: Promise<unknown>) => void) | undefined }) {
   const { db, workspaces } = deps;
   const audit = (a: { id: string; requestId?: string | undefined }, workspaceId: string, action: string, entityId: string, metadata: Record<string, unknown> = {}) =>
     auditRepository.record(db, { workspaceId, actorId: a.id, action, entityType: "mcp_grant", entityId, metadata, ...(a.requestId ? { requestId: a.requestId } : {}) });
@@ -77,7 +82,13 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
            FROM mcp_access_tokens t JOIN mcp_grants g ON g.id = t.grant_id JOIN "user" u ON u.id = g.user_id
           WHERE t.token_hash = $1 AND t.expires_at > now() AND g.expires_at > now() AND g.revoked_at IS NULL`, [sha256(token)])).rows[0];
       if (!r) return null;
-      await db.query("UPDATE mcp_grants SET last_used_at = now() WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')", [r.grant_id]).catch(() => {});
+      const touch = db.query("UPDATE mcp_grants SET last_used_at = now() WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')", [r.grant_id]).catch(() => {});
+      // Bookkeeping only: after the response when possible (one round trip less per MCP call).
+      if (deps.defer) {
+        deps.defer(touch);
+      } else {
+        await touch;
+      }
       return { userId: r.user_id, email: r.email, scopes: r.scopes, workspaceId: r.workspace_id, clientId: r.grant_id, expiresAt: Math.floor(Number(r.exp)) };
     },
 
@@ -120,12 +131,12 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
       return { device_code: device, user_code: code, verification_uri: `${verificationBase}/mcp/device`, verification_uri_complete: `${verificationBase}/mcp/device`, expires_in: DEVICE_CODE_TTL_S, interval: POLL_INTERVAL_S };
     },
     async deviceInfo(code: string) {
-      const r = (await db.query<{ client_name: string; scopes: string[] }>("SELECT client_name, scopes FROM mcp_device_codes WHERE user_code = $1 AND status = 'pending' AND expires_at > now()", [code.toUpperCase()])).rows[0];
+      const r = (await db.query<{ client_name: string; scopes: string[] }>("SELECT client_name, scopes FROM mcp_device_codes WHERE user_code = $1 AND status = 'pending' AND expires_at > now()", [normalizeUserCode(code)])).rows[0];
       return r ? { clientName: r.client_name, scopes: r.scopes } : null;
     },
     async deviceDecide(a: Actor, code: string, workspaceId: string, approve: boolean) {
       await workspaces.authorize(a.id, workspaceId, "mcp:manage");                     // same bar as creating a PAT: a device grant is a long-lived credential
-      const r = await db.query("UPDATE mcp_device_codes SET status = $2, user_id = $3, workspace_id = $4 WHERE user_code = $1 AND status = 'pending' AND expires_at > now()", [code.toUpperCase(), approve ? "approved" : "denied", a.id, workspaceId]);
+      const r = await db.query("UPDATE mcp_device_codes SET status = $2, user_id = $3, workspace_id = $4 WHERE user_code = $1 AND status = 'pending' AND expires_at > now()", [normalizeUserCode(code), approve ? "approved" : "denied", a.id, workspaceId]);
       if (!r.rowCount) throw notFound("Code");
       await auditRepository.record(db, { workspaceId, actorId: a.id, action: approve ? "mcp.device.approved" : "mcp.device.denied", entityType: "mcp_device", metadata: {}, ...(a.requestId ? { requestId: a.requestId } : {}) });
     },
@@ -206,7 +217,8 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
         await q.query("UPDATE mcp_auth_codes SET used_at = COALESCE(used_at, now()) WHERE code_hash = $1", [sha256(i.code)]);   // single use, even when validation fails
         if (c.used || c.expired || c.client_id !== i.clientId || c.redirect_uri !== i.redirectUri || !pkceOk(i.codeVerifier, c.code_challenge)) return { err: "Invalid, expired or already used code" };
         const refresh = secret("dsr");
-        const g = (await q.query<{ id: string }>("INSERT INTO mcp_grants (user_id, workspace_id, kind, name, scopes, refresh_hash, expires_at) VALUES ($1,$2,'oauth',$3,$4,$5, now() + make_interval(secs => $6)) RETURNING id", [c.user_id, c.workspace_id, c.name, c.scopes, sha256(refresh), DEVICE_GRANT_TTL_S])).rows[0]!;
+        const g = (await q.query<{ id: string }>("INSERT INTO mcp_grants (user_id, workspace_id, kind, name, scopes, refresh_hash, expires_at, client_id) VALUES ($1,$2,'oauth',$3,$4,$5, now() + make_interval(secs => $6), $7) RETURNING id", [c.user_id, c.workspace_id, c.name, c.scopes, sha256(refresh), DEVICE_GRANT_TTL_S, c.client_id])).rows[0]!;
+        await q.query("UPDATE mcp_clients SET last_used_at = now() WHERE client_id = $1", [c.client_id]);
         const access = await mintAccess(q, g.id, ACCESS_TTL_S);
         await auditRepository.record(q, { workspaceId: c.workspace_id, actorId: c.user_id, action: "mcp.grant.created", entityType: "mcp_grant", entityId: g.id, metadata: { kind: "oauth", scopes: c.scopes } });
         return { ok: { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: ACCESS_TTL_S, scope: c.scopes.join(" "), workspace_id: c.workspace_id } };
@@ -217,7 +229,10 @@ export function createMcpAuth(deps: { db: Db; workspaces: WorkspaceService }) {
 
     async purge() {
       await db.query("DELETE FROM mcp_auth_codes WHERE expires_at < now() - interval '1 day'");
-      await db.query("DELETE FROM mcp_clients k WHERE k.created_at < now() - interval '30 days' AND NOT EXISTS (SELECT 1 FROM mcp_grants g WHERE g.name = k.name AND g.kind = 'oauth' AND g.created_at > now() - interval '30 days')");
+      // Hosts keep their client_id for good: a client is dropped only when nothing was authorized through it for 90 days and it has no live grant.
+      // Grants made before grants recorded their client are matched by name, which can only keep a client longer.
+      await db.query(`DELETE FROM mcp_clients k WHERE k.last_used_at < now() - interval '90 days' AND NOT EXISTS (
+        SELECT 1 FROM mcp_grants g WHERE g.kind = 'oauth' AND g.revoked_at IS NULL AND g.expires_at > now() AND (g.client_id = k.client_id OR (g.client_id IS NULL AND g.name = k.name)))`);
       await db.query("DELETE FROM mcp_access_tokens WHERE expires_at < now() - interval '1 day'");
       await db.query("DELETE FROM mcp_device_codes WHERE expires_at < now() - interval '1 day'");
       await db.query("DELETE FROM mcp_grants WHERE (expires_at < now() - interval '30 days') OR (revoked_at < now() - interval '30 days')");

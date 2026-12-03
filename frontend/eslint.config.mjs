@@ -14,6 +14,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Vendored stageshow kit (MIT, benjitaylor/skills): kept as shipped so it can be updated.
     "src/landing/stageshow/kit/**",
+    // Vendored Animate UI (MIT + Commons Clause, animate-ui.com), same reason. Only change: the old
+    // @base-ui-components/react import renamed to @base-ui/react.
+    "src/components/animate-ui/**",
+    "src/hooks/use-auto-height.tsx",
+    "src/hooks/use-controlled-state.tsx",
+    "src/hooks/use-is-in-view.tsx",
+    "src/lib/get-strict-context.tsx",
   ]),
 ]);
 

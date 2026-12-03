@@ -81,7 +81,8 @@ export async function runPublishingSweep(deps: EngineDeps, queue: JobQueue): Pro
   await step("expire-leases", async () => {
     const expired = await deps.db.tx(async (q: Queryable) => {
       const rows = await repo.expireLeases(q, 50);
-      for (const j of rows) await repo.event(q, { jobId: j.id, workspaceId: j.workspace_id, from: "processing", to: "processing", reason: "worker lease expired; outcome unknown, awaiting reconciliation" });
+      const jobs = rows.map((j) => ({ id: j.id, workspaceId: j.workspace_id }));
+      await repo.eventForJobs(q, jobs, { from: "processing", to: "processing", reason: "worker lease expired; outcome unknown, awaiting reconciliation" });
       return rows.length;
     });
     r.leasesExpired = expired;
@@ -91,14 +92,15 @@ export async function runPublishingSweep(deps: EngineDeps, queue: JobQueue): Pro
     r.missed = await deps.db.tx(async (q) => {
       const rows = await repo.expireMissed(q, MISSED_AFTER_HOURS, 100);
       if (rows.length) await repo.dropPendingOutbox(q, rows.map((x) => x.id));
-      for (const j of rows) await repo.event(q, { jobId: j.id, workspaceId: j.workspace_id, from: "scheduled", to: "failed", reason: `missed: overdue by more than ${MISSED_AFTER_HOURS}h` });
+      const jobs = rows.map((j) => ({ id: j.id, workspaceId: j.workspace_id }));
+      await repo.eventForJobs(q, jobs, { from: "scheduled", to: "failed", reason: `missed: overdue by more than ${MISSED_AFTER_HOURS}h` });
       return rows.length;
     });
   });
   await step("heal-orphans", async () => {
     r.healed = await deps.db.tx(async (q) => {
       const rows = (await repo.orphanedDueJobs(q, 50)).rows;
-      for (const j of rows) await repo.enqueueOutbox(q, j.workspace_id, j.id, new Date());
+      await repo.enqueueOutboxForJobs(q, rows.map((j) => ({ id: j.id, workspaceId: j.workspace_id })), new Date());
       return rows.length;
     });
   });

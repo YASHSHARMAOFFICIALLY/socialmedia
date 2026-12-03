@@ -129,11 +129,16 @@
     translate: 0 14px;
   }
 }
+/* Position only, no fade: for the hero body copy, which is the phone LCP element. */
+@keyframes hero-rise {
+  from {
+    translate: 0 14px;
+  }
+}
 @keyframes word-in {
   from {
     opacity: 0;
     translate: 0 0.35em;
-    filter: blur(6px);
   }
 }
 @keyframes photo-settle {
@@ -145,6 +150,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero-in {
     animation: hero-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-rise {
+    animation: hero-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .word-in {
     animation: word-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;

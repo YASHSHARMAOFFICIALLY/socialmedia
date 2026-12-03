@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { askAi, footer, nav, productName } from "../content";
 import { channels, comparisons, integrations } from "../seo-pages";
+import { guides } from "../guides";
 import { gutter } from "../components/layout";
 import { LogoMark } from "./site-header";
 import { BrandGlyph as Glyph } from "../components/brand-glyph";
@@ -28,7 +29,8 @@ function Column({
 }) {
   return (
     <nav id={id} aria-label={title} className="scroll-mt-28">
-      <h2 className="text-sm font-semibold text-ink">
+      {/* <p>, not <h2>: footer labels are not content sections, so they stay out of the heading outline. */}
+      <p className="text-sm font-semibold text-ink">
         {href ? (
           <Link href={href} className="underline-offset-4 hover:underline">
             {title}
@@ -36,7 +38,7 @@ function Column({
         ) : (
           title
         )}
-      </h2>
+      </p>
       <ul className={`mt-4 ${list ?? ""}`}>{children}</ul>
     </nav>
   );
@@ -63,7 +65,7 @@ export function SiteFooter() {
           </p>
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-ink">{askAi.title}</h2>
+          <p className="text-sm font-semibold text-ink">{askAi.title}</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {askAi.links.map((l) => (
               <li key={l.name}>
@@ -160,7 +162,14 @@ export function SiteFooter() {
 
           {/* Ribbon's GUIDES column: every guide page by its search title. "Use it from" opens the
               products' own sites, so this is where those pages get their internal links. */}
-          <Column title="Guides" id="guides">
+          <Column title="Guides" id="guides" href="/guides">
+            {guides.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/guides/${g.slug}`} className={linkClass}>
+                  {g.name}
+                </Link>
+              </li>
+            ))}
             {integrations.map((p) => (
               <li key={p.slug}>
                 <Link href={`/integrations/${p.slug}`} className={linkClass}>
@@ -195,6 +204,9 @@ export function SiteFooter() {
             </Link>
             <Link href="/terms" className="inline-flex min-h-9 items-center hover:text-ink">
               Terms
+            </Link>
+            <Link href="/refunds" className="inline-flex min-h-9 items-center hover:text-ink">
+              Refunds
             </Link>
             {/* react-doctor-disable-next-line react-doctor/nextjs-no-a-element -- a text file, not a page: next/link would try a client-side page load first */}
             <a href="/llms.txt" className="inline-flex min-h-9 items-center hover:text-ink">

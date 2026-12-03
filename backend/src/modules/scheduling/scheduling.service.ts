@@ -72,7 +72,9 @@ export function createSchedulingService(deps: { db: Db; workspaces: WorkspaceSer
         const moved = await repo.moveScheduled(q, workspaceId, jobs.map((j) => j.id), w.at);   // guarded: jobs that just became due are not moved
         if (moved.length === 0) throw new AppError(409, "NOT_SCHEDULED", "The scheduled time has already arrived");
         await repo.dropPendingOutbox(q, moved);
-        for (const id of moved) { await repo.enqueueOutbox(q, workspaceId, id, w.at); await repo.event(q, { jobId: id, workspaceId, from: "scheduled", to: "scheduled", reason: `rescheduled to ${w.at.toISOString()}`, actorId: a.id }); }
+        const movedJobs = moved.map((id) => ({ id, workspaceId }));
+        await repo.enqueueOutboxForJobs(q, movedJobs, w.at);
+        await repo.eventForJobs(q, movedJobs, { from: "scheduled", to: "scheduled", reason: `rescheduled to ${w.at.toISOString()}`, actorId: a.id });
         await repo.upsertSchedule(q, { workspaceId, postId, at: w.at, timezone: w.timezone, userId: a.id });
         await auditRepository.record(q, { workspaceId, actorId: a.id, action: "post.rescheduled", entityType: "post", entityId: postId, metadata: { at: w.at.toISOString() }, ...(a.requestId ? { requestId: a.requestId } : {}) });
         return { postId, scheduledAt: w.at.toISOString(), timezone: w.timezone, rescheduled: moved.length, ...(w.ambiguous ? { warning: "daylight-saving overlap: the earlier occurrence was used" } : {}) };
@@ -88,7 +90,8 @@ export function createSchedulingService(deps: { db: Db; workspaces: WorkspaceSer
         const cancelled = jobs.length ? await repo.cancelScheduled(q, workspaceId, jobs.map((j) => j.id)) : [];
         if (cancelled.length === 0) throw new AppError(409, "NOT_SCHEDULED", "This post has no scheduled destinations to cancel");
         await repo.dropPendingOutbox(q, cancelled);
-        for (const id of cancelled) await repo.event(q, { jobId: id, workspaceId, from: "scheduled", to: "cancelled", reason: "schedule cancelled", actorId: a.id });
+        const cancelledJobs = cancelled.map((id) => ({ id, workspaceId }));
+        await repo.eventForJobs(q, cancelledJobs, { from: "scheduled", to: "cancelled", reason: "schedule cancelled", actorId: a.id });
         await repo.cancelSchedule(q, workspaceId, postId);
         if (!(await repo.postHasJobs(q, workspaceId, postId))) await repo.reopenPost(q, workspaceId, postId);
         await auditRepository.record(q, { workspaceId, actorId: a.id, action: "post.schedule_cancelled", entityType: "post", entityId: postId, ...(a.requestId ? { requestId: a.requestId } : {}) });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { safeNext } from "@/lib/safe-next";
-import { signOut, useSignedInUser } from "@/lib/session";
+import { markSignedIn, signOut, useSignedInUser } from "@/lib/session";
 import { apiUrl } from "@/lib/site";
 import { LogoMark } from "../sections/site-header";
 
@@ -16,7 +16,10 @@ type Mode = "login" | "signup";
 type Provider = "google" | "microsoft"; // Microsoft = Outlook, Hotmail, Live and work/school accounts
 const PROVIDER_NAME: Record<Provider, string> = { google: "Google", microsoft: "Microsoft" };
 const socialButton = "inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60";
-const AFTER_AUTH = "/"; // ponytail: no signed-in app in this frontend yet; send people home
+const AFTER_AUTH = "/dashboard";
+// The button only works once the API has MICROSOFT_CLIENT_ID and _SECRET. Then set this in
+// .env.production and redeploy.
+const microsoftEnabled = process.env.NEXT_PUBLIC_MICROSOFT_SIGN_IN === "true";
 
 type AuthResponse = { code?: string; token?: string; url?: string };
 
@@ -54,11 +57,22 @@ function oauthMessage(code: string) {
 }
 const noSubscribe = () => () => {};
 
-/** Absolute URL to land on after auth: ?next= when it is allowed (e.g. the MCP authorize flow), else home. */
+/** Where to land when there is no ?next=: the dashboard, or billing with the plan picked on /pricing. */
+function defaultLanding(params: URLSearchParams): string {
+  const plan = params.get("plan");
+  if (!plan) {
+    return AFTER_AUTH;
+  }
+  const query = new URLSearchParams({ plan, interval: params.get("interval") ?? "month" });
+  return `/dashboard/billing?${query}`;
+}
+
+/** Absolute URL to land on after auth: ?next= when it is allowed (e.g. the MCP authorize flow), else defaultLanding. */
 function afterAuthUrl(): string {
   const { origin, search } = window.location;
-  const next = new URLSearchParams(search).get("next");
-  return safeNext(next, origin, new URL(apiUrl).origin, `${origin}${AFTER_AUTH}`);
+  const params = new URLSearchParams(search);
+  const fallback = `${origin}${defaultLanding(params)}`;
+  return safeNext(params.get("next"), origin, new URL(apiUrl).origin, fallback);
 }
 const readOauthError = () => new URLSearchParams(window.location.search).get("error");
 
@@ -108,6 +122,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (!res.ok) return setError(message(res.status, mode, res.data?.code));
       // Sign-up with required email verification returns no session: tell them to check the inbox.
       if (signup && !res.data?.token) return setNotice("Check your inbox and open the link we sent to finish signing up.");
+      markSignedIn();
       window.location.assign(afterAuthUrl());   // may be the API origin (MCP authorize), so not router.push
     } catch {
       setError(NETWORK_ERROR);
@@ -132,6 +147,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (!res.ok || !res.data?.url) {
         return setError(`${PROVIDER_NAME[provider]} sign-in isn't available right now. Use your email or username instead.`);
       }
+      markSignedIn();   // a failed or cancelled consent clears it on the next session check
       window.location.assign(res.data.url);
     } catch {
       setError(NETWORK_ERROR);
@@ -214,15 +230,17 @@ function SocialButtons({ busy, onPick }: { busy: "form" | Provider | null; onPic
         </svg>
         {busy === "google" ? "Opening Google…" : "Continue with Google"}
       </button>
-      <button type="button" onClick={() => onPick("microsoft")} disabled={busy !== null} className={`mt-3 ${socialButton}`}>
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5">
-          <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
-          <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
-          <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
-          <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
-        </svg>
-        {busy === "microsoft" ? "Opening Microsoft…" : "Continue with Microsoft"}
-      </button>
+      {microsoftEnabled && (
+        <button type="button" onClick={() => onPick("microsoft")} disabled={busy !== null} className={`mt-3 ${socialButton}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5">
+            <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
+            <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
+            <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
+            <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
+          </svg>
+          {busy === "microsoft" ? "Opening Microsoft…" : "Continue with Microsoft"}
+        </button>
+      )}
     </>
   );
 }

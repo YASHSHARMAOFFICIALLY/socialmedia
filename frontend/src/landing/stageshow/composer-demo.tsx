@@ -146,7 +146,7 @@ export function PostRallyComposer() {
 
                 <section className="dc-side">
                   <div className="dc-label">Schedule</div>
-                  <div className="dc-when">Fri 20 Nov, 10:00</div>
+                  <div className="dc-when">Fri, 10:00</div>
                   <div className="dc-label dc-label--gap">Checks</div>
                   {NETWORKS.map((n, i) => (
                     <div key={n.name} className="dc-check">

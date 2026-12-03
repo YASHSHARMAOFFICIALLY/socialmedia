@@ -32,6 +32,17 @@ function checkRange(r: Range) {
 export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceService; registry: AdapterRegistry; cache: CacheStore; /** plan's analytics_history_days (null = unlimited); omitted when billing is not enforced */ historyDays?: (workspaceId: string) => Promise<number | null> }) {
   const { db, workspaces, registry, cache } = deps;
 
+  // metric_definitions changes only in migrations (a deploy starts new isolates), so read it once per
+  // service. It was read 1-3 times per analytics request, each a database round trip. A failed read is retried.
+  let definitionsRead: ReturnType<typeof repo.definitions> | undefined;
+  function definitions() {
+    definitionsRead ??= repo.definitions(db).catch((err) => {
+      definitionsRead = undefined;
+      throw err;
+    });
+    return definitionsRead;
+  }
+
   /** The plan decides how far back a workspace may look. */
   async function history(workspaceId: string, r: Range) {
     const days = await deps.historyDays?.(workspaceId);
@@ -54,7 +65,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
   async function platformSummaries(workspaceId: string, r: Range, platform?: string, accountId?: string, campaignId?: string) {
     const [rows, targets, accounts, accountTargets, defs, followersNow, followersBase] = await Promise.all([
       repo.postLatest(db, workspaceId, { ...r, platform, accountId, campaignId }), repo.postTargets(db, workspaceId, { ...r, platform, accountId, campaignId }),
-      repo.accounts(db, workspaceId, platform), repo.accountTargets(db, workspaceId, platform), repo.definitions(db),
+      repo.accounts(db, workspaceId, platform), repo.accountTargets(db, workspaceId, platform), definitions(),
       repo.accountLatest(db, workspaceId, "followers", r.to, platform, accountId), repo.accountBaseline(db, workspaceId, "followers", r.from, platform),
     ]);
     const caps = new Map(registry.list().map((p) => [p.platform, p]));
@@ -96,7 +107,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
   }
 
   async function overviewData(workspaceId: string, r: Range, platform?: string, accountId?: string, campaignId?: string) {
-    const [platforms, defs] = await Promise.all([platformSummaries(workspaceId, r, platform, accountId, campaignId), repo.definitions(db)]);
+    const [platforms, defs] = await Promise.all([platformSummaries(workspaceId, r, platform, accountId, campaignId), definitions()]);
     // Cross-platform totals exist ONLY for metrics flagged comparable, and always travel with the per-platform values and a caveat.
     const totals = defs.rows.filter((d) => d.comparable).flatMap((d) => {
       const perPlatform: Record<string, number> = {};
@@ -119,7 +130,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
     internal: { overviewData, followerGrowth: (ws: string, grain: Grain, r: Range, platform?: string) => followerGrowth(ws, grain, r, platform), seriesFor: (ws: string, metric: string, grain: Grain, r: Range, platform?: string, accountId?: string, campaignId?: string) => seriesFor(ws, metric, grain, r, platform, accountId, campaignId) },
     async definitions(a: Actor, workspaceId: string) {
       await workspaces.authorize(a.id, workspaceId, "analytics:read");
-      return (await repo.definitions(db)).rows;
+      return (await definitions()).rows;
     },
 
     /** How fresh the data is, per platform: when it was last collected and whether collection is failing. Never cached. */
@@ -178,7 +189,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
     async activity(a: Actor, workspaceId: string, q: Partial<Range> & { platform?: string | undefined; accountId?: string | undefined }) {
       await workspaces.authorize(a.id, workspaceId, "analytics:read");
       const r = { ...defaultRange(), ...stripUndefined(q) } as Range; checkRange(r); await history(workspaceId, r);
-      const [rows, defs] = await Promise.all([repo.activityRows(db, workspaceId, r.from, r.to, q.platform, q.accountId), repo.definitions(db)]);
+      const [rows, defs] = await Promise.all([repo.activityRows(db, workspaceId, r.from, r.to, q.platform, q.accountId), definitions()]);
       const label = new Map(defs.rows.map((d) => [d.key, d.label]));
       const by = new Map<string, { accountId: string; platform: string; metric: string; label: string; points: { day: string; value: number | null }[] }>();
       for (const x of rows.rows) {
@@ -212,7 +223,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
       const post = await db.query("SELECT 1 FROM posts WHERE workspace_id = $1 AND id = $2", [workspaceId, postId]);
       if (!post.rowCount) throw notFound("Post");
       return cached(workspaceId, "post", { postId, g: q.grain }, async () => {
-        const defs = new Map((await repo.definitions(db)).rows.map((d) => [d.key, d]));
+        const defs = new Map((await definitions()).rows.map((d) => [d.key, d]));
         const destinations = await Promise.all(jobs.map(async (j) => {
           const info = (await repo.postJob(db, workspaceId, j.id))!;
           const latest = (await repo.postLatestMetrics(db, workspaceId, j.id)).rows;
@@ -238,7 +249,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
       await workspaces.authorize(a.id, workspaceId, "analytics:read");
       const r = { ...defaultRange(), ...stripUndefined(q) } as Range; checkRange(r); await history(workspaceId, r);
       const grain = q.grain ?? "day";
-      const def = (await repo.definitions(db)).rows.find((d) => d.key === q.metric);
+      const def = (await definitions()).rows.find((d) => d.key === q.metric);
       if (!def) throw badRequest(`Unknown metric '${q.metric}'`);
       return cached(workspaceId, "trends", { r, ...q }, async () => ({
         range: r, grain, metric: q.metric, comparable: def.comparable, caveat: def.caveat,
@@ -250,7 +261,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
       await workspaces.authorize(a.id, workspaceId, "analytics:read");
       const r = { ...defaultRange(), ...stripUndefined(q) } as Range; checkRange(r); await history(workspaceId, r);
       return cached(workspaceId, "compare-platforms", { r }, async () => {
-        const [o, defs] = await Promise.all([overviewData(workspaceId, r), repo.definitions(db)]);
+        const [o, defs] = await Promise.all([overviewData(workspaceId, r), definitions()]);
         const keys = [...new Set(o.platforms.flatMap((p) => Object.keys(p.metrics)))];
         return {
           range: r,
@@ -292,7 +303,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
     const rows = (await repo.aggregateRows(db, workspaceId, { scope: "post", metric, grain, from: bucketFloor(r.from, grain), to: r.to, platform, accountId, campaignId })).rows;
     const pts = (p?: string) => sumSeries(rows.filter((x) => !p || x.platform === p).map((x) => ({ bucket: x.bucket, value: num(x.delta) })));
     const platforms = [...new Set(rows.map((x) => x.platform))].sort();
-    const defs = (await repo.definitions(db)).rows.find((d) => d.key === metric);
+    const defs = (await definitions()).rows.find((d) => d.key === metric);
     return {
       kind: "gained_in_bucket" as const,   // change in the lifetime counter between buckets; NULL buckets have no earlier sample to compare with
       byPlatform: Object.fromEntries(platforms.map((p) => [p, pts(p)])),
@@ -312,7 +323,7 @@ export function createAnalyticsService(deps: { db: Db; workspaces: WorkspaceServ
     return { kind: "level" as const, byPlatform: Object.fromEntries(platforms.map((p) => [p, series(p)])), combined: series(), combinedNote: "Not de-duplicated: the same person can follow you on several platforms.", perAccount, growth: perAccount.every((x) => x.growth !== null) && perAccount.length ? perAccount.reduce((s, x) => s + x.growth!, 0) : null };
   }
   async function topPosts(workspaceId: string, metric: string, r: Range, platform: string | undefined, accountId: string | undefined, limit: number) {
-    const def = (await repo.definitions(db)).rows.find((d) => d.key === metric);
+    const def = (await definitions()).rows.find((d) => d.key === metric);
     if (!def) throw badRequest(`Unknown metric '${metric}'`);
     if (!platform && !def.comparable) throw new AppError(400, "METRIC_NOT_COMPARABLE", `'${metric}' is defined differently on each platform, so posts from different platforms cannot be ranked together. Pass a platform.`);
     return (await repo.topPosts(db, workspaceId, { metric, ...r, platform, accountId, limit })).rows.map((x) => ({ jobId: x.job_id, postId: x.post_id, platform: x.platform, accountId: x.social_account_id, value: Number(x.value), title: x.title, preview: x.preview, url: x.url, publishedAt: x.published_at, format: x.media_kind ?? "text" }));

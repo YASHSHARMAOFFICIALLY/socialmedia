@@ -22,9 +22,9 @@ export const landingDemo: Demo = {
   card: {
     heading: "Preview, code K7Q-4MX",
     rows: [
-      { network: "LinkedIn", text: "Fri 20 Nov, 10:00" },
-      { network: "X", text: "Thread of 4, Fri 20 Nov, 10:00" },
-      { network: "Instagram", text: "Carousel, Fri 20 Nov, 10:00" },
+      { network: "LinkedIn", text: "Fri, 10:00" },
+      { network: "X", text: "Thread of 4, Fri, 10:00" },
+      { network: "Instagram", text: "Carousel, Fri, 10:00" },
     ],
     button: "Confirm and schedule",
     done: "Scheduled, 3 posts",
@@ -37,7 +37,7 @@ export const demos: Record<string, Demo | "api"> = {
     q: "Draft a launch post for Friday at 10:00 and schedule it on LinkedIn and X.",
     a: "Here is the preview for both networks, Friday 10:00 in your timezone. Nothing goes out until you confirm with the code below. It expires in ten minutes.",
     placeholder: "Reply to Claude",
-    card: { heading: "Preview, code 4821", rows: [{ network: "LinkedIn", text: "Fri 20 Nov, 10:00" }, { network: "X", text: "Thread of 3, Fri 20 Nov, 10:00" }], button: "Confirm and schedule", done: "Scheduled" },
+    card: { heading: "Preview, code 4821", rows: [{ network: "LinkedIn", text: "Fri, 10:00" }, { network: "X", text: "Thread of 3, Fri, 10:00" }], button: "Confirm and schedule", done: "Scheduled" },
   },
   chatgpt: {
     title: "ChatGPT",
@@ -60,7 +60,7 @@ export const demos: Record<string, Demo | "api"> = {
     q: "Schedule the release post for Friday at 10:00.",
     a: "Preview ready for Friday 10:00. Publishing needs the confirmation code from the preview, and it expires in ten minutes.",
     placeholder: "Message Claude Code",
-    card: { heading: "Preview, code 4821", rows: [{ network: "LinkedIn", text: "Fri 20 Nov, 10:00" }, { network: "Mastodon", text: "Fri 20 Nov, 10:00" }], button: "Confirm and schedule", done: "Scheduled" },
+    card: { heading: "Preview, code 4821", rows: [{ network: "LinkedIn", text: "Fri, 10:00" }, { network: "Mastodon", text: "Fri, 10:00" }], button: "Confirm and schedule", done: "Scheduled" },
   },
   api: "api",
 };

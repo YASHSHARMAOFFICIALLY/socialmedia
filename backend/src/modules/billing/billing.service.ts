@@ -12,22 +12,86 @@ const COUNTS: Record<string, string> = {
   connected_accounts: "SELECT count(*)::int AS n FROM social_accounts WHERE workspace_id = $1 AND status <> 'disconnected'",
   seats: "SELECT count(*)::int AS n FROM workspace_members WHERE workspace_id = $1",
 };
+interface PlanStateRow {
+  sub_id: string | null;
+  sub_status: SubStatus | null;
+  sub_plan_version_id: string | null;
+  sub_currency: string | null;
+  sub_interval: string | null;
+  sub_current_period_end: string | null;
+  sub_cancel_at_period_end: boolean | null;
+  plan_id: string;
+  plan_key: string;
+  plan_name: string;
+  plan_version: number;
+  entitlements: Row[];
+}
+
+// $1 workspace, $2 statuses that grant access. The live subscription (at most one non-canceled row per
+// workspace), the plan version it grants (or the newest active Free version) and that version's entitlements.
+const PLAN_STATE_SQL = `
+  WITH sub AS (
+    SELECT id, status, plan_version_id, currency, interval, current_period_end, cancel_at_period_end
+    FROM billing_subscriptions
+    WHERE workspace_id = $1 AND status <> 'canceled'
+    LIMIT 1
+  ),
+  pv AS (
+    SELECT v.id, p.key, p.name, v.version
+    FROM billing_plan_versions v
+    JOIN billing_plans p ON p.id = v.plan_id
+    WHERE v.id = (SELECT plan_version_id FROM sub WHERE status = ANY($2::text[]))
+    UNION ALL
+    (SELECT v.id, p.key, p.name, v.version
+     FROM billing_plan_versions v
+     JOIN billing_plans p ON p.id = v.plan_id
+     WHERE p.key = 'free' AND v.active
+       AND NOT EXISTS (SELECT 1 FROM sub WHERE status = ANY($2::text[]))
+     ORDER BY v.version DESC
+     LIMIT 1)
+  )
+  SELECT sub.id AS sub_id, sub.status AS sub_status, sub.plan_version_id AS sub_plan_version_id,
+         sub.currency AS sub_currency, sub.interval AS sub_interval,
+         sub.current_period_end AS sub_current_period_end, sub.cancel_at_period_end AS sub_cancel_at_period_end,
+         pv.id AS plan_id, pv.key AS plan_key, pv.name AS plan_name, pv.version AS plan_version,
+         COALESCE((
+           SELECT json_agg(json_build_object('feature_key', e.feature_key, 'kind', e.kind,
+                                             'limit_value', e.limit_value::text) ORDER BY e.feature_key)
+           FROM billing_entitlements e
+           WHERE e.plan_version_id = pv.id
+         ), '[]'::json) AS entitlements
+  FROM pv
+  LEFT JOIN sub ON true`;
+
 const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
 export function createBillingService(deps: { db: Db; workspaces: WorkspaceService }) {
   const { db, workspaces } = deps;
 
-  /** The plan version that applies to a workspace right now: its live paid subscription, else the active Free version. */
+  /**
+   * The plan version that applies to a workspace right now (its live paid subscription, else the active Free
+   * version) and that version's entitlements, in ONE statement: every statement is a database round trip.
+   */
+  async function planState(workspaceId: string, q: Queryable) {
+    const r = (await q.query<PlanStateRow>(PLAN_STATE_SQL, [workspaceId, [...GRANTS_ACCESS]])).rows[0]!;
+    const subscription = r.sub_id
+      ? {
+          id: r.sub_id,
+          status: r.sub_status!,
+          plan_version_id: r.sub_plan_version_id!,
+          currency: r.sub_currency!,
+          interval: r.sub_interval!,
+          current_period_end: r.sub_current_period_end,
+          cancel_at_period_end: r.sub_cancel_at_period_end!,
+        }
+      : null;
+    const plan = { id: r.plan_id, key: r.plan_key, name: r.plan_name, version: r.plan_version };
+    return { plan, subscription, rows: r.entitlements };
+  }
+
   async function current(workspaceId: string, q: Queryable = db) {
-    const sub = (await q.query<{ id: string; status: SubStatus; plan_version_id: string; currency: string; interval: string; current_period_end: string | null; cancel_at_period_end: boolean }>(
-      "SELECT id, status, plan_version_id, currency, interval, current_period_end, cancel_at_period_end FROM billing_subscriptions WHERE workspace_id = $1 AND status <> 'canceled'", [workspaceId])).rows[0];
-    const granting = sub && GRANTS_ACCESS.has(sub.status) ? sub : undefined;
-    const pv = (await q.query<{ id: string; key: string; name: string; version: number }>(
-      granting
-        ? "SELECT v.id, p.key, p.name, v.version FROM billing_plan_versions v JOIN billing_plans p ON p.id = v.plan_id WHERE v.id = $1"
-        : "SELECT v.id, p.key, p.name, v.version FROM billing_plan_versions v JOIN billing_plans p ON p.id = v.plan_id WHERE p.key = 'free' AND v.active ORDER BY v.version DESC LIMIT 1",
-      granting ? [granting.plan_version_id] : [])).rows[0]!;
-    return { plan: pv, subscription: sub ?? null };
+    const { plan, subscription } = await planState(workspaceId, q);
+    return { plan, subscription };
   }
 
   async function used(workspaceId: string, feature: string, kind: Kind, q: Queryable, at = new Date()): Promise<number> {
@@ -57,9 +121,7 @@ export function createBillingService(deps: { db: Db; workspaces: WorkspaceServic
   }
 
   async function entitlements(workspaceId: string, q: Queryable = db) {
-    const { plan, subscription } = await current(workspaceId, q);
-    const rows = (await q.query<Row>("SELECT feature_key, kind, limit_value::text FROM billing_entitlements WHERE plan_version_id = $1 ORDER BY feature_key", [plan.id])).rows;
-    return { plan, subscription, rows };
+    return planState(workspaceId, q);
   }
 
   /** THE entitlement decision. Every feature gate (REST, MCP, workers) must go through here; nothing else reads plan limits. */

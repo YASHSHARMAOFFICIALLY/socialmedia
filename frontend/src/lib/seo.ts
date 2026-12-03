@@ -9,8 +9,15 @@ const shareImage = {
   alt: "PostRally: write one post and schedule it to 11 social networks",
 };
 
-export function shareTags(title: string, description: string, path: string): Pick<Metadata, "openGraph" | "twitter"> {
+// Also sets this page's `ai-summary` meta (some agents and GEO checkers read it), so a subpage does not
+// inherit the homepage's summary from the root layout.
+export function shareTags(
+  title: string,
+  description: string,
+  path: string,
+): Pick<Metadata, "openGraph" | "twitter" | "other"> {
   return {
+    other: { "ai-summary": description },
     openGraph: {
       type: "website",
       siteName: "PostRally",

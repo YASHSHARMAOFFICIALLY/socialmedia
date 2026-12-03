@@ -7,7 +7,9 @@ import { SiteFooter } from "@/landing/sections/site-footer";
 import { gutter } from "@/landing/components/layout";
 import { PageFaq } from "@/landing/components/page-extras";
 import { PricingTable } from "@/landing/pricing-table";
-import { plans, pricingFaqs, trialDays } from "@/landing/pricing";
+import { indiaPaidPrices, plans, pricingFaqs, trialDays } from "@/landing/pricing";
+import { JsonLd } from "@/components/json-ld";
+import { application, organization } from "@/lib/structured-data";
 
 const title = "PostRally pricing";
 const description = `Free plan, then Starter, Pro and Agency, monthly or yearly with two months free. Every paid plan starts with a ${trialDays}-day free trial. Cancel anytime.`;
@@ -25,9 +27,13 @@ export const metadata: Metadata = {
   ...shareTags(pageTitle, pageDescription, "/pricing"),
 };
 
+// The same application + offers as the home page, so /pricing is not FAQ-only for rich results.
+const jsonLd = { "@context": "https://schema.org", "@graph": [organization, application] };
+
 export default function Page() {
   return (
     <div className="landing relative flex-1 bg-white font-sans text-ink">
+      <JsonLd data={jsonLd} />
       <SiteHeader solid />
       <main className={`${gutter} pt-36 pb-24 sm:pt-44 sm:pb-32`}>
         <p className="text-sm font-medium text-muted">Pricing</p>
@@ -35,6 +41,8 @@ export default function Page() {
           Start free. Try any paid plan for {trialDays} days.
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-muted">{description}</p>
+        {/* Static text, not behind the currency toggle: crawlers and AI answers need the rupee prices. */}
+        <p className="mt-3 max-w-2xl text-lg text-ink">In India: {indiaPaidPrices()}.</p>
 
         <div className="mt-12">
           <h2 className="sr-only">Plans</h2>

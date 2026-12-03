@@ -14,7 +14,7 @@ import "./calendar-demo.css";
 type Cell = { col: number; row: number };
 type S = { cell: Cell; lifted: boolean; at: Point | null; target: Cell | null };
 
-const DAYS = ["Wed 18", "Thu 19", "Fri 20"];
+const DAYS = ["Wed", "Thu", "Fri"];
 const TIMES = ["10:00", "10:30", "11:00", "11:30"];
 const ROW_H = 60;
 const FIXED = [
@@ -92,12 +92,12 @@ export function CalendarDemo() {
           <>
             <Window title="Calendar" className="cd-win" data-layout={layout}>
               <div className="cd-bar">
-                <span className="cd-week">Week of 16 Nov</span>
+                <span className="cd-week">This week</span>
                 <span className="cd-note" data-state={state}>
                   <States
                     align="end"
                     value={state}
-                    states={{ idle: "Europe/Berlin", clash: "Clashes with Launch thread", ok: "Fri 20 Nov, 10:30" }}
+                    states={{ idle: "Europe/Berlin", clash: "Clashes with Launch thread", ok: "Fri, 10:30" }}
                   />
                 </span>
               </div>

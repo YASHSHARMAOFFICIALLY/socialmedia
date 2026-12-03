@@ -96,11 +96,11 @@ export interface Engine {
   recurring: { sweep(): Promise<{ materialized: number; scheduled: number; failed: number; skipped: number }> };
   tokens: { keepAlive(): Promise<{ due: number; refreshed: number; failed: number }>; reencryptStale(): Promise<{ rewritten: number; failed: number; remaining: number | string }> };
 }
-export interface Deps { cfg: Config; log: Logger; db: Db; auth: Auth; workspaces: WorkspaceService; accounts: AccountService; content: ContentService; publishing: PublishingService; media: MediaService; scheduling: SchedulingService; analytics: AnalyticsService; campaigns: CampaignService; approvals: ApprovalService; notifications: NotificationService; insights: InsightsService; reports: ReportService; recurring: RecurringService; webhooks: WebhookService; competitors: CompetitorService; ai: AiService; billing: BillingService; billingPayments: BillingPayments; mcpAuth: McpAuth; metrics?: Metrics; storage?: import("./infrastructure/storage/storage.js").ObjectStorage | null; engine: Engine }
+export interface Deps { cfg: Config; log: Logger; db: Db; auth: Auth; workspaces: WorkspaceService; accounts: AccountService; content: ContentService; publishing: PublishingService; media: MediaService; scheduling: SchedulingService; analytics: AnalyticsService; campaigns: CampaignService; approvals: ApprovalService; notifications: NotificationService; insights: InsightsService; reports: ReportService; recurring: RecurringService; webhooks: WebhookService; competitors: CompetitorService; ai: AiService; billing: BillingService; billingPayments: BillingPayments; mcpAuth: McpAuth; metrics?: Metrics; defer?: (p: Promise<unknown>) => void; storage?: import("./infrastructure/storage/storage.js").ObjectStorage | null; engine: Engine }
 
 let docsRegistered = false;
 
-export function createApp({ cfg, log, db, auth, workspaces, accounts, content, publishing, media, scheduling, analytics, campaigns, approvals, notifications, insights, reports, recurring, webhooks, competitors, ai, billing, billingPayments, mcpAuth, metrics }: Deps) {
+export function createApp({ cfg, log, db, auth, workspaces, accounts, content, publishing, media, scheduling, analytics, campaigns, approvals, notifications, insights, reports, recurring, webhooks, competitors, ai, billing, billingPayments, mcpAuth, metrics, defer }: Deps) {
   if (!docsRegistered) {   // the registry is process-wide: register each module's paths exactly once
     docsRegistered = true;
     registerHealthDocs(registry);
@@ -141,7 +141,9 @@ export function createApp({ cfg, log, db, auth, workspaces, accounts, content, p
   // same-origin, not helmet's no-referrer: with no-referrer Chrome posts `Origin: null` from our own consent/approval forms and originGuard rejects them.
   app.use(helmet({ referrerPolicy: { policy: "same-origin" } }));
   app.use(noStore);
-  app.use(cors({ origin: cfg.CORS_ORIGINS, credentials: true }));
+  // maxAge: without it Chrome re-sends the preflight every 5 s, one extra 0.4-0.8 s round trip per POST.
+  // 7200 s is Chrome's cap.
+  app.use(cors({ origin: cfg.CORS_ORIGINS, credentials: true, maxAge: 7200 }));
   app.use(originGuard(cfg.CORS_ORIGINS, cfg.BETTER_AUTH_URL ? new URL(cfg.BETTER_AUTH_URL).origin : undefined));
   // Better Auth parses its own body, so it must be mounted before express.json.
   app.all("/api/auth/*splat", toNodeHandler(auth));
@@ -188,7 +190,7 @@ export function createApp({ cfg, log, db, auth, workspaces, accounts, content, p
   app.use(billingWebhookRoutes(billingPayments));
   app.use(billingAdminRoutes({ db, pay: billingPayments, opsToken: cfg.OPS_TOKEN }));
   app.use(opsRoutes({ db, log, opsToken: cfg.OPS_TOKEN, opsReadToken: cfg.OPS_READ_TOKEN }));
-  app.use(mcpRoutes({ auth: mcpAuth, deps: { db, log, workspaces, accounts, content, analytics, billing, billingPayments, publishing, confirmSecret: cfg.BETTER_AUTH_SECRET ?? "" }, log, publicUrl: cfg.BETTER_AUTH_URL, appUrl: cfg.APP_URL, allowedOrigins: cfg.CORS_ORIGINS, authed, limit }));
+  app.use(mcpRoutes({ auth: mcpAuth, deps: { db, log, workspaces, accounts, content, analytics, billing, billingPayments, publishing, confirmSecret: cfg.BETTER_AUTH_SECRET ?? "", ...(defer ? { defer } : {}) }, log, publicUrl: cfg.BETTER_AUTH_URL, appUrl: cfg.APP_URL, allowedOrigins: cfg.CORS_ORIGINS, authed, limit }));
   app.use(inboundWebhookRoutes({ db, log, instagramAppSecret: cfg.FACEBOOK_APP_SECRET, instagramVerifyToken: cfg.INSTAGRAM_WEBHOOK_VERIFY_TOKEN, publicUrl: cfg.BETTER_AUTH_URL ?? "", disconnect: accounts.disconnectByFacebookUser }));
   app.get("/openapi.json", (_req, res) => res.json(buildSpec()));
   app.get("/docs", docsPage);

@@ -57,7 +57,7 @@ export default function Page() {
       <h2>Billing</h2>
       <p>
         Paid plans are billed through Dodo Payments. You can cancel at any time; your plan stays active until the end
-        of the period you paid for.
+        of the period you paid for. See the <Link href="/refunds">Refund and Cancellation Policy</Link>.
       </p>
 
       <h2>No warranty</h2>
